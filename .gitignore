@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+.venv/
+.venv-1/
+data/raw/
+.ipynb_checkpoints/
+__pycache__/
