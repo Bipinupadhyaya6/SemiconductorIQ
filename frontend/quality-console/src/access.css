@@ -194,3 +194,34 @@ dialog:has(.iqChat){width:min(485px,96vw);margin:auto 16px 16px auto;padding:21p
 @keyframes admRise{from{transform:scaleY(0)}}
 @media(max-width:900px){.admTiles{grid-template-columns:repeat(2,minmax(0,1fr))}.admSplit{grid-template-columns:1fr}}
 @media(max-width:550px){#adminPanel #admPlot small,#admPlot strong{font-size:10px}.admTiles{gap:8px}.admTiles>div{padding:12px}.admTiles span,#adminPanel .admTiles small{font-size:12px}}
+
+/* Phase 25: narrow screens and keyboard navigation */
+:focus-visible{outline:2px solid var(--a);outline-offset:3px}
+@media(max-width:735px){
+ .heading,.heading>.actions,.axHead>.actions,dialog .actions,footer,footer>div{flex-wrap:wrap;gap:10px}
+ .heading>*{min-width:0;max-width:100%}
+ .heading h1,dialog h2,.person,.member>div,#upStatus,.journal article{overflow-wrap:anywhere}
+ .heading h1{font-size:clamp(26px,8vw,40px)}
+ .axScroll{max-width:100%;overscroll-behavior-inline:contain}
+ .mobile nav{max-height:72dvh;overflow:auto}
+ .iqCompose input,.journal textarea,.accounts input,.loginPanel input{font-size:16px}
+ .axTabs button,.iqPrompts button,.histFilters button,button.nav,.iqBottom button{min-height:42px}
+ .axTabs{max-width:100%;flex-wrap:wrap;border-radius:18px}
+ #batchUpload .axTabs button,.axTabs button{padding-inline:8px}
+ #archive .axScroll,#adminPanel .axScroll,#batchUpload .axScroll{min-width:0}
+ dialog:has(.iqChat){max-height:90dvh}
+ .iqLog{height:clamp(115px,40dvh,340px)}
+ .askIQ{bottom:max(12px,env(safe-area-inset-bottom))}
+ #rpNotice{overflow-wrap:anywhere}
+ .member{flex-wrap:wrap}
+}
+@media(max-width:390px){
+ .loginPanel{padding:24px 16px}
+ .loginArt h1{font-size:clamp(32px,10vw,40px)}
+ .admTiles{grid-template-columns:1fr}
+ .axGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+ #rpProgress::-webkit-progress-value{transition:none}
+ .axGrid button:hover{transform:none}
+}
