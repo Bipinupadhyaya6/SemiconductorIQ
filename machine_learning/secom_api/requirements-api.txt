@@ -1,0 +1,4 @@
+# Add to the existing Phase 6 environment, keeping its ML versions.
+fastapi>=0.115,<1
+pydantic>=2.8,<3
+uvicorn>=0.30,<1
