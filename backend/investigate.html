@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SemiconductorIQ · Case investigation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f8;color:#152f41;font:15px/1.48 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#102936;color:white}.wrap{width:min(1120px,93%);margin:auto}.line,nav,.controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.line{justify-content:space-between}nav{gap:20px}a{color:#c0ece5;text-decoration:none;font-size:14px}a:hover{text-decoration:underline}header .wrap{padding:18px 0;font-size:20px}header span{color:#7bdcc9}
+main{padding:28px 0 40px}small{color:#0f7467;letter-spacing:1.5px;font-weight:700}h1,h2,p{margin:4px 0}h1{font-size:clamp(28px,4vw,36px);letter-spacing:-1px}h2{font-size:19px}p,footer{color:#4f6776}
+button,select{padding:10px 14px;border-radius:8px;border:1px solid #b6c9d1;font-family:inherit;font-size:14px;font-weight:600;background:white;color:#173748}
+button{cursor:pointer}button.primary{background:#066e64;border-color:#066e64;color:white}button:disabled{opacity:.55;cursor:wait}button:hover{filter:brightness(.94)}
+.controls{margin:20px 0 10px}.controls label{display:flex;align-items:center;gap:7px;font-size:14px}input{accent-color:#006e62}
+.box{background:white;border-radius:13px;border:1px solid #d7e3e8;padding:20px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}#status{font-size:14px;min-height:21px}
+.tag{background:#def3ed;color:#096457;padding:4px 10px;border-radius:8px;font-size:13px;font-weight:600}
+.out{background:#eff3f5;color:#516a7b}table{border-collapse:collapse;width:100%;margin-top:12px;text-align:right;font-size:14px}td,th{padding:8px 4px;border-bottom:1px solid #e4ebef}th{font-weight:600;color:#4d6573}td:first-child,th:first-child{text-align:left}code{font-size:13px}
+.pos{color:#04786d}.neg{color:#ac521f}.intro{margin-top:20px;border-left:4px solid #087d73;border-radius:4px;background:#e5f3f0;padding:14px 18px}
+ol{margin-bottom:0;padding-left:26px}li{padding:6px 0 10px 6px}li::marker{color:#08776d;font-weight:bold}
+aside{font-size:14px;line-height:1.6;margin:12px 0}footer{margin:16px 0;font-size:14px}details{margin:14px 0}summary{cursor:pointer;font-weight:600;color:#10685e}
+@media(max-width:790px){.grid{grid-template-columns:1fr}.box{padding:13px}nav{gap:10px}td,th{font-size:13px;padding:7px 2px}code{font-size:12px}}
+@media print{header,.controls,button{display:none}body{background:white}.box,li{break-inside:avoid}}
+</style></head>
+<body>
+<header><div class="wrap line"><b>Semiconductor<span>IQ</span></b><nav><a href="/review">Case review</a><a href="/monitor">Monitoring</a><a href="/docs">API docs ↗</a></nav></div></header>
+<main class="wrap">
+<small>SECOM &nbsp; / &nbsp; HISTORICAL VALIDATION</small>
+<h1>Case investigation</h1>
+<p>Compare the models and plan a human review of one of the four known failures they flagged.</p>
+<form class="controls" id="form">
+<label>Record <select id="case" disabled></select></label>
+<label><input id="ai" type="checkbox" disabled> Use local AI to prioritize checks</label>
+<button id="run" class="primary" disabled>Review evidence</button></form>
+<p id="status" role="status">Loading saved cases…</p>
+<section id="result" hidden>
+<div class="intro"><div class="line"><h2 id="title"></h2><b>Cause unconfirmed</b></div><p id="summary"></p></div>
+<div class="grid" id="models"></div>
+<div class="box">
+<div class="line"><h2>Suggested checks</h2><span class="tag" id="mode"></span></div>
+<ol id="checks"></ol>
+<details open><summary>Sensor and data quality context</summary><div id="context"></div></details>
+</div>
+<footer><p id="caution"></p><p id="sources"></p></footer>
+<div class="controls"><button id="save">Download JSON</button><button id="print">Print / Save PDF</button></div>
+</section></main>
+<script>
+const $=id=>document.getElementById(id);
+const add=(parent,tag,text,cls='')=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;parent.append(el);return el};
+const signed=x=>(x>0?'+':'')+x.toFixed(5);
+let report=null;
+const endpoint='/api/v1/investigations';
+async function request(init){
+ const res=await fetch(endpoint,init);
+ const body=await res.json();
+ if(!res.ok) throw Error(typeof body.detail==='string'?body.detail:'Check the selected record and input files.');
+ return body;
+}
+function display(data){
+ $('title').textContent=data.record_id+' · '+(data.reviewed_by==='Both'?'Both models selected this record':data.reviewed_by);
+ $('summary').textContent='Each model selected '+data.review_limit+' of '+data.records+' records. The scores use different scales.';
+ $('mode').textContent=data.mode==='ollama'?'Local AI ranking':data.mode==='rules'?'Rule-based ranking':'Fallback to rules';
+ $('models').replaceChildren();$('checks').replaceChildren();$('context').replaceChildren();
+ const drift=new Map();
+ for(const m of data.models){
+  const card=add($('models'),'article','','box');const line=add(card,'div','','line');
+  add(line,'h2',m.model);add(line,'span',(m.selected?'Selected':'Outside queue')+' · Rank '+m.rank,m.selected?'tag':'tag out');
+  add(card,'p','Score '+m.score.toFixed(5)+' · Background mean '+m.background.toFixed(5));
+  const table=add(card,'table','');const header=add(table,'tr','');
+  for(const s of ['Input','Effect','Std. error'])add(header,'th',s);
+  for(const t of m.effects){
+   const tr=add(table,'tr','');add(add(tr,'td',''),'code',t.input+(t.imputed?' *':''));
+   add(tr,'td',signed(t.contribution),t.contribution>=0?'pos':'neg'); add(tr,'td',t.standard_error.toFixed(5));
+   if(t.drift)drift.set(t.input,t.drift);
+  }
+  add(card,'aside','Six largest effects by magnitude. Positive values raise the score. * marks an imputed input.');
+ }
+ for(const c of data.checks){
+  const li=add($('checks'),'li','');add(li,'b',c.action);add(li,'p',c.evidence);
+ }
+ add($('context'),'p','Inputs shown by both models: '+(data.common_inputs.join(', ')||'None'));
+ add($('context'),'p','Imputed inputs shown: '+(data.imputed_inputs.join(', ')||'None'));
+ if(!drift.size)add($('context'),'p','None of these displayed inputs crossed either drift threshold.');
+ for(const [name,d] of drift){
+  add($('context'),'p',name+' · Median shift '+(d.shift_iqr===null?'unavailable':d.shift_iqr.toFixed(3)+' IQR')+' · Missing readings changed by '+d.missing_change_pp.toFixed(2)+' percentage points across the validation period.');
+ }
+ $('caution').textContent=data.limitation;
+ $('sources').textContent=data.sources.join(' · ');
+ $('result').hidden=false;
+}
+async function run(){
+ $('result').hidden=true;report=null;
+ for(const id of ['run','case','ai'])$(id).disabled=true;
+ $('status').textContent='Checking evidence…';
+ try{
+  report=await request({method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({record_id:$('case').value,use_ai:$('ai').checked})});
+  display(report);$('status').textContent=report.message;
+ }catch(e){$('status').textContent=e.message;}
+ finally{$('run').disabled=$('case').disabled=false;$('ai').disabled=!configured;}
+}
+let configured=false;
+$('form').onsubmit=e=>{e.preventDefault();run()};
+$('case').onchange=$('ai').onchange=()=>{$('result').hidden=true;$('status').textContent='Select Review evidence to refresh the report.'};
+$('print').onclick=()=>window.print();
+$('save').onclick=()=>{
+ if(!report)return;
+ const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download=report.record_id+'-investigation.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+request().then(index=>{
+ configured=index.ai_configured;
+ for(const item of index.cases)add($('case'),'option',item.record_id).value=item.record_id;
+ if(!configured)$('ai').parentElement.title='Optional. Configure SECOM_OLLAMA_MODEL before starting the server.';
+ run();
+}).catch(e=>{$('status').textContent=e.message});
+</script>
+</body></html>
