@@ -97,6 +97,8 @@ def identity(path, req):
 def allowed(role, method, path):
     if role == "admin":
         return True
+    if path == "/api/v1/batches" or path.startswith("/api/v1/batches/"):
+        return role in ("backend", "data") and method in ("GET", "POST")
     if method in ("GET", "HEAD"):
         return (path in READ or path.startswith(("/api/v1/reviews/", "/api/v1/explanations/"))
                 or (role == "backend" and path in ("/docs", "/openapi.json", "/docs/oauth2-redirect")))

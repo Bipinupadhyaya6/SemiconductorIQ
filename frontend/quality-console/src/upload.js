@@ -74,7 +74,7 @@ export function upload(el,download,version){
  <div id="upFileName"></div><progress hidden aria-label="Batch processing"></progress>
  <p role="status" id="upStatus">Validation runs in this browser. Only Run prediction sends measurements to this server.</p>
  <div class="actions"><button class="primary" disabled id="upRun">Run prediction →</button><button class="outline" id="upClear">Clear</button></div>
- <p>Results stay separate from saved reviews. Leaving this screen or changing the theme clears the batch. Export before leaving.</p></div>
+ <p>Each run saves your account name, batch statistics, shortlisted IDs, ranks and scores. You and administrators can view them in Batch history. Raw readings are excluded.</p></div>
  <section class="card padded" hidden id="upOutput"><div class="axHead"><h2>Review shortlist</h2><button id="upExport" class="outline">Export shortlist ↓</button></div>
  <p id="upSummary"></p><div class="axTabs"><button data-list="classifier">Classifier</button><button data-list="isolation_forest">Isolation Forest</button><button data-list="all">Combined</button></div>
  <div class="axScroll"><table><thead><tr><th>Record ID</th><th>Classifier rank</th><th>Forest rank</th><th>Failure score</th><th>Anomaly score</th><th>Missing</th></tr></thead><tbody></tbody></table></div>
@@ -125,13 +125,14 @@ export function upload(el,download,version){
   if(!batch||busy)return
   lock(true);get('Output').hidden=true;status('Scoring both models and ranking records…')
   try{
-   const res=await apiFetch('/api/v1/review/batch',{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({records:batch.records})})
-   const result=await res.json().catch(()=>null)
+   const res=await apiFetch('/api/v1/batches',{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({records:batch.records})})
+   const saved=await res.json().catch(()=>null)
+   const result=res.ok?saved?.result:saved
    if(!res.ok)fail(typeof result?.detail==='string'?result.detail:'Scoring failed (HTTP '+res.status+'). Check the file and model service.')
    results=shortlist(result,batch.records,version)
    tab='classifier';render()
    get('Summary').textContent=`${result.records} scored · ${result.reviews_per_model} per model · ${result.shared_reviews} shared · ${results.length} distinct · ${version}`
-   get('Output').hidden=false;status('Scoring complete. Export includes both shortlists.')
+   get('Output').hidden=false;status('Saved to Batch history · '+saved.id)
    get('Output').scrollIntoView({block:'nearest'})
   }catch(e){if(!ctrl.signal.aborted)status(e.message,true)}finally{lock(false)}
  }

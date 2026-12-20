@@ -152,3 +152,21 @@ dialog:has(.iqChat){width:min(485px,96vw);margin:auto 16px 16px auto;padding:21p
 #batchUpload table{min-width:730px}
 #batchUpload tr{cursor:default}
 @media(prefers-reduced-motion:no-preference){#upOutput{animation:iqEnter .3s ease-out}}
+
+#archive{display:grid;gap:22px;min-width:0}
+#archive section{min-width:0;scroll-margin-top:90px}
+#archive [hidden]{display:none!important}
+#archive p{color:var(--muted);font-size:14px;margin:16px 0;overflow-wrap:anywhere}
+.histFilters,#archive .actions{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.histFilters{margin-bottom:26px}
+.histFilters label{font-size:13px;color:var(--soft);max-width:100%}
+.histFilters label:first-child{flex:1;min-width:min(210px,100%)}
+.histFilters input{display:block;margin-top:5px;padding:12px;border-radius:12px;width:100%;background:var(--tint);border:1px solid var(--edge);color:var(--fg);font-size:16px}
+#archive input[type=checkbox]{width:19px;height:19px;accent-color:var(--lime)}
+#archive button:disabled{opacity:.45;cursor:default}
+#archive .axScroll{margin:15px 0}
+#archive tr{cursor:default}
+#archive table{width:100%;min-width:420px}
+#runs table{min-width:880px}
+.histCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:15px;margin:20px 0}
+.histCards>div{background:var(--tint);border-radius:18px;padding:20px}

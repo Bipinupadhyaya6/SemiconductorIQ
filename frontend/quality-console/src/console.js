@@ -1,3 +1,4 @@
+import {archive} from './history.js'
 import {upload} from './upload.js'
 import {chat} from './assistant.js'
 import {replay} from './replay.js'
@@ -8,7 +9,7 @@ import {motion} from './motion.js'
 import {icon as ic} from './icons.js'
 import {combine,group,names,fmt,lines,wafer} from './charts.js'
 const chip=new URL('./chip.svg',import.meta.url).href
-const pages={upload:'Batch prediction',replay:'Alert center',overview:'Overview',queue:'Review queue',cases:'Investigations',drift:'Sensor drift',analytics:'Analytics',models:'Model performance',data:'Dataset',guide:'Help & guide'}
+const pages={archive:'Batch history',upload:'Batch prediction',replay:'Alert center',overview:'Overview',queue:'Review queue',cases:'Investigations',drift:'Sensor drift',analytics:'Analytics',models:'Model performance',data:'Dataset',guide:'Help & guide'}
 const titles={...pages,overview:'Quality overview',cases:'Case investigations',data:'SECOM dataset'}
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const pct=(n,d)=>d?fmt(100*n/d,1)+'%':'—'
@@ -83,7 +84,8 @@ function workspace(root,api,user){
  guide:'How to interpret the dashboard and work through a review.'}
  function heading(){
  if(page==='overview')return hero()
- if(page==='upload')return '<div class="heading"><div><h1>Batch prediction</h1><div class="subtitle">'+help.upload+'</div></div>'+btn('go:overview','Back to overview')+'</div>'
+ if(page==='archive')return '<div class="heading"><div><h1>Batch history</h1><div class="subtitle">Saved prediction shortlists · '+(user.role==='admin'?'All uploaders':'My uploads')+'</div></div>'+btn('go:upload','Upload CSV','','primary')+'</div>'
+ if(page==='upload')return '<div class="heading"><div><h1>Batch prediction</h1><div class="subtitle">'+help.upload+'</div></div>'+btn('go:archive','Batch history')+'</div>'
  return `<div class="heading"><div><h1>${titles[page]}</h1><div class="subtitle">${help[page]} ${data.preview?btn('about','Preview data','','preview'):''}</div></div>
  <div class="actions">
  ${page==='drift'?btn('go:replay','Alert center','bell','primary'):''}${page==='analytics'?btn('report','Export CSV','export')+btn('print','Print / PDF','','primary'):''}
@@ -176,8 +178,9 @@ function workspace(root,api,user){
  detach?.();detach=null
  document.documentElement.dataset.theme=dark?'dark':'light'
  if(loading||error){root.innerHTML=`<main class="loading"><section class="card padded"><img src="${chip}" width="42" alt=""><h2>${error?'Cannot load the review data':'Loading SemiconductorIQ…'}</h2>${error?`<p>${esc(error)}</p><p>Check the Phase 14 API and its saved reports.</p>${btn('refresh','Try again','reset','primary')}`:''}</section></main>`;animate();return}
- const body={upload:()=>'<section id="batchUpload"></section>',replay:()=>'<section id="replay"></section>',overview:()=>metrics()+`<div class="visuals">${lines(choices(),hidden,limit)}${wafer(rows,q.records)}</div>`+queue(),queue,cases:investigations,drift,models,analytics:()=>analysis(summary()),data:dataset,guide}
- root.innerHTML=`<div class="shell ${mobile?'mobile':''}"><div class="main">${top()}<main>${heading()}${body[page]()}${footer()}${page==='upload'?'':'<button class="askIQ" data-act="ask" aria-label="Ask IQ about validation"><span>✦</span> Ask IQ</button>'}</main></div></div><dialog id="dialog" aria-labelledby="dialogtitle"></dialog>`
+ const body={archive:()=>'<section id="archive"></section>',upload:()=>'<section id="batchUpload"></section>',replay:()=>'<section id="replay"></section>',overview:()=>metrics()+`<div class="visuals">${lines(choices(),hidden,limit)}${wafer(rows,q.records)}</div>`+queue(),queue,cases:investigations,drift,models,analytics:()=>analysis(summary()),data:dataset,guide}
+ root.innerHTML=`<div class="shell ${mobile?'mobile':''}"><div class="main">${top()}<main>${heading()}${body[page]()}${footer()}${['upload','archive'].includes(page)?'':'<button class="askIQ" data-act="ask" aria-label="Ask IQ about validation"><span>✦</span> Ask IQ</button>'}</main></div></div><dialog id="dialog" aria-labelledby="dialogtitle"></dialog>`
+ if(page==='archive'&&canScore())detach=archive(by('archive'),download)
  if(page==='upload'&&canScore())detach=upload(by('batchUpload'),download,data.model.model_version)
  if(page==='replay')detach=replay(by('replay'),d.flagged,user.username,data.model.model_version,data.preview)
  animate(page, hidden + ":" + limit)

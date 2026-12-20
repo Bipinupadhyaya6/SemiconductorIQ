@@ -20,7 +20,7 @@ ML = Path("machine_learning/secom_api")
 LOCAL = ROOT / ML / "local"
 UI = Path("frontend/quality-console/src")
 ASSETS = ("400Regular.woff 700Bold.woff OFL.txt SpaceGrotesk-OFL.txt charts.js chip.svg client.js "
-          "console.js motion.js journal.js session.js analytics.js replay.js assistant.js upload.js access.css icons.js index.html main.js processor.webp space-400Regular.woff "
+          "console.js motion.js journal.js session.js analytics.js replay.js assistant.js upload.js history.js access.css icons.js index.html main.js processor.webp space-400Regular.woff "
           "space-700Bold.woff style.css").split()
 PACKAGES = {"numpy": "numpy", "sklearn": "scikit-learn", "pandas": "pandas", "joblib": "joblib"}
 PROJECT = "semiconductoriq-phase16"
@@ -88,7 +88,7 @@ def stage(context, meta, reports):
                      "This is a saved snapshot. Rebuild reports mode to refresh the underlying results.")
             .replace("Phase 14 API", "Saved reports"), encoding="utf-8")
     else:
-        for name in ("main.py", "quality_console.py", "review_history.py", "secom_team.py", "investigate.py", "investigate.html"):
+        for name in ("main.py", "quality_console.py", "review_history.py", "prediction_history.py", "secom_team.py", "investigate.py", "investigate.html"):
             copy(ROOT / "backend" / name, src / "backend" / name)
         copy(ROOT / "agents/secom_investigation.py", src / "agents/secom_investigation.py")
         for name in ("__init__.py api.py batch.py model.py drift.py monitoring.py monitor_view.py "
