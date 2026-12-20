@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SemiconductorIQ · Validation review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#152e40;background:#f4f7f8;font:15px/1.5 "Segoe UI",Arial,sans-serif}header{background:#102937;color:#fff}
+.wrap{width:min(1140px,92%);margin:auto}header .wrap,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header .wrap{min-height:66px}strong.logo{font-size:20px;letter-spacing:-.6px;display:flex;align-items:center;gap:10px}header a{color:#ccedea;text-decoration:none;font-weight:600;font-size:14px}
+main{padding:30px 0}h1{font-size:clamp(27px,4vw,36px);line-height:1.15;letter-spacing:-1px;margin:5px 0 10px}h2{font-size:20px;letter-spacing:-.4px;margin:0}
+p{margin:6px 0}.muted,footer{color:#526879}small,.eyebrow{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.4px;color:#126d69}
+nav,.charts{display:grid;gap:14px}nav{grid-template-columns:repeat(4,1fr);margin:24px 0}
+button{color:inherit;font:inherit;text-align:left;padding:14px 16px;border:1px solid #c7d4da;cursor:pointer;border-radius:10px;background:#fff}button:hover{border-color:#0c8078}button[aria-pressed=true]{color:#095e5c;background:#e1f5f0;border-color:#0b7770;box-shadow:inset 0 0 0 1px #0b7770}
+button b{display:block;font-family:Consolas,monospace;font-size:16px}button span{font-size:13px}button:focus-visible,a:focus-visible{outline:3px solid #ec9635;outline-offset:3px}
+.charts{grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0}article{border:1px solid #d5e0e5;border-radius:13px;background:white;padding:22px}
+.rank{font-size:13px;font-weight:600;background:#eff3f5;padding:5px 10px;border-radius:6px;color:#526879}.yes{color:#096153;background:#ddf4eb}
+.score{margin:15px 0 6px;font-variant-numeric:tabular-nums}.score b{font-size:23px}.score span{color:#536978;margin-left:12px;font-size:14px}
+.row{display:grid;grid-template-columns:124px 1fr 83px;align-items:center;gap:8px;font:14px/1.2 Consolas,monospace;min-height:40px}
+.row .label{overflow-wrap:anywhere}.row em{font:11px Arial;color:#755102;display:block}.row .num{text-align:right}
+.axis{display:block;position:relative;height:100%;background:linear-gradient(to right,transparent calc(50% - .5px),#a4b6c0 calc(50% - .5px),#a4b6c0 calc(50% + .5px),transparent calc(50% + .5px))}
+.bar{height:13px;position:absolute;top:calc(50% - 6.5px);border-radius:2px}.up{color:#00756f}.down{color:#a24d1b}.up .bar{background:#09877c;left:50%}.down .bar{background:#c1662e;right:50%}
+.note{font-size:13px;padding-top:12px;border-top:1px solid #e2eaee;color:#516a78}details{margin-top:12px;font-size:13px;color:#405766}summary{cursor:pointer;font-weight:600}
+footer{font-size:14px;margin:16px 0}#error{background:#fff0da;padding:18px;border-radius:8px}#insight{font-size:16px;font-weight:600}
+@media(max-width:890px){.charts{grid-template-columns:1fr}nav{grid-template-columns:1fr 1fr;gap:9px}}
+@media(max-width:550px){.wrap{width:94%}button{padding:11px 8px}button b{font-size:14px}article{padding:15px 12px}.row{grid-template-columns:97px 1fr 65px;font-size:12px;gap:4px}strong.logo{font-size:17px}main{padding-top:22px}.score span{margin-left:5px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><strong class="logo"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" stroke="#73d8c4" stroke-width="2" aria-hidden="true"><rect x="6" y="6" width="20" height="20" rx="4"/><path d="M11 1v5m5-5v5m5-5v5M11 26v5m5-5v5m5-5v5M1 11h5m-5 5h5m-5 5h5m20-10h5m-5 5h5m-5 5h5M11 16h3l2-4 2 8 2-4h2"/></svg>SemiconductorIQ</strong><a href="/docs">API docs ↗</a></div></header>
+<main class="wrap">
+<div class="eyebrow">SECOM &nbsp; / &nbsp; Validation review</div>
+<h1>Why did the models flag these records?</h1>
+<p id="summary" class="muted">Loading saved explanations…</p>
+<p id="error" role="alert" hidden></p>
+<nav id="cases" aria-label="Choose a validation failure"></nav>
+<section id="detail" hidden aria-live="polite">
+<div class="line"><div id="insight"></div><div><span class="down">− Lowers score</span> &nbsp; <span class="up">+ Raises score</span></div></div>
+<div class="charts" id="charts"></div>
+<footer>Each chart shows the six largest estimated effects on its own scale. The effects describe model behavior. They cannot establish a physical cause. A sensor marked “imputed” had a missing reading replaced during preprocessing.</footer>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const put=(parent,tag,text,cls='')=>{const e=document.createElement(tag); e.className=cls; e.textContent=text; parent.append(e);return e};
+const fmt=v=>(v<0?'−':'+')+Math.abs(v).toFixed(5);
+async function load(path){
+ const res=await fetch('/api/v1/explanations'+path,{cache:'no-store'});
+ if(!res.ok)throw Error('Could not read saved explanations. Check the Phase 6 report and rerun check_batch.');
+ return res.json();
+}
+function fail(e){$('error').hidden=false;$('error').textContent=e.message;$('detail').hidden=true;$('summary').textContent='Validation details unavailable.'}
+function chart(title,model,rank,k){
+ const card=put($('charts'),'article','');
+ const line=put(card,'div','','line');put(line,'h2',title);
+ put(line,'span',(rank<=k?'Selected':'Outside queue')+' · Rank '+rank,'rank'+(rank<=k?' yes':''));
+ const score=put(card,'div','','score');
+ put(score,'b',model.score.toFixed(5));put(score,'span','Background mean '+model.background_score.toFixed(5));
+ const max=Math.max(1e-12,...model.top_inputs.map(t=>Math.abs(t.contribution)));
+ for(const item of model.top_inputs){
+  const r=put(card,'div','','row');const label=put(r,'span',item.input,'label');
+  if(item.was_imputed)put(label,'em','Imputed');
+  const axis=put(r,'span','','axis '+(item.contribution<0?'down':'up'));
+  const bar=put(axis,'i','','bar');bar.style.width=(50*Math.abs(item.contribution)/max)+'%';
+  put(r,'span',fmt(item.contribution),'num '+(item.contribution<0?'down':'up'));
+ }
+ put(card,'div','All other inputs combined  '+fmt(model.remaining_contribution),'note');
+ const d=put(card,'details','');put(d,'summary','Estimation uncertainty');
+ put(d,'p','Monte Carlo standard errors measure variation across the sampled paths.');
+ for(const t of model.top_inputs)put(d,'div',t.input+'   ± '+t.mc_se.toFixed(6));
+}
+let serial=0;
+async function select(id,index){
+ const token=++serial;
+ for(const b of $('cases').children)b.setAttribute('aria-pressed',String(b.dataset.id===id));
+ $('detail').hidden=true;
+ try{
+ const c=await load('/'+encodeURIComponent(id));if(token!==serial)return;
+ $('error').hidden=true;
+ $('summary').textContent='Each model selected '+index.reviews_per_model+' of '+index.records+' records. Together they flagged '+index.unique_reviews+' distinct records, including '+index.cases.length+' of '+index.failures+' failures. Both missed '+index.missed_by_both+'.';
+ $('insight').textContent=c.reviewed_by==='Both'?'Both models selected this record.':c.reviewed_by==='Isolation only'?'Only Isolation Forest selected this record.':'Only the classifier selected this record.';
+ $('charts').replaceChildren();
+ chart('Classifier',c.classifier,c.classifier_rank,index.reviews_per_model);
+ chart('Isolation Forest',c.isolation_forest,c.isolation_rank,index.reviews_per_model);
+ $('detail').hidden=false;
+ }catch(e){if(token===serial)fail(e)}
+}
+load('').then(index=>{
+ for(const c of index.cases){
+  const b=put($('cases'),'button','');b.dataset.id=c.record_id;
+  put(b,'b',c.record_id);put(b,'span',c.reviewed_by==='Both'?'Both models':c.reviewed_by);
+  b.onclick=()=>select(c.record_id,index);
+ }
+ select(index.cases[0].record_id,index);
+}).catch(fail);
+</script>
+</body></html>
