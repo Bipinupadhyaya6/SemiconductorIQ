@@ -1,0 +1,104 @@
+{
+  "phase": "5",
+  "scope": "exploratory validation only",
+  "software": {
+    "python": "3.15.2",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "sklearn": "1.10.0"
+  },
+  "input_sha256": {
+    "secom.data": "20f0e7ee434f7dcbae0eea9ffff009a2b57f42d6b0dc9a5bd4f00782c0a3374c",
+    "secom_labels.data": "126884cf453705c9e61a903fe906f0665a3b45ce3639e621edc5c93c89627e03"
+  },
+  "sensor_order_sha256": "3dcb6b125640bbf2f556e45ab5b800e65606a42b84adbc5598c8efd09609e4bc",
+  "model": {
+    "name": "IsolationForest",
+    "n_estimators": 300,
+    "max_samples": "auto",
+    "contamination": "auto",
+    "random_state": 42,
+    "eligible_sensors": 444
+  },
+  "training_rows": 1096,
+  "validation_start": "2008-09-26 03:12:00",
+  "excluded_from": "2008-10-05 19:45:00",
+  "policy": "Review floor(n/10) by descending score, tying by ascending original row.",
+  "folds": {
+    "Fold 1": {
+      "records": 279,
+      "failures": 22,
+      "reviewed": 27,
+      "caught": 1,
+      "missed": 21,
+      "passes_reviewed": 26,
+      "recall": 0.045454545454545456,
+      "precision": 0.037037037037037035,
+      "average_precision": 0.061059748004489864,
+      "expected_random_catches": 2.129032258064516,
+      "lift": 0.4696969696969697
+    },
+    "Fold 2": {
+      "records": 273,
+      "failures": 8,
+      "reviewed": 27,
+      "caught": 3,
+      "missed": 5,
+      "passes_reviewed": 24,
+      "recall": 0.375,
+      "precision": 0.1111111111111111,
+      "average_precision": 0.26684781361278087,
+      "expected_random_catches": 0.7912087912087912,
+      "lift": 3.791666666666667
+    },
+    "Fold 3": {
+      "records": 272,
+      "failures": 9,
+      "reviewed": 27,
+      "caught": 1,
+      "missed": 8,
+      "passes_reviewed": 26,
+      "recall": 0.1111111111111111,
+      "precision": 0.037037037037037035,
+      "average_precision": 0.033225380861851034,
+      "expected_random_catches": 0.8933823529411765,
+      "lift": 1.1193415637860082
+    }
+  },
+  "validation": {
+    "isolation_forest": {
+      "records": 235,
+      "failures": 17,
+      "reviewed": 23,
+      "caught": 3,
+      "missed": 14,
+      "passes_reviewed": 20,
+      "recall": 0.17647058823529413,
+      "precision": 0.13043478260869565,
+      "average_precision": 0.09486340444647692,
+      "expected_random_catches": 1.6638297872340426,
+      "lift": 1.8030690537084397
+    },
+    "classifier": {
+      "records": 235,
+      "failures": 17,
+      "reviewed": 23,
+      "caught": 2,
+      "missed": 15,
+      "passes_reviewed": 21,
+      "recall": 0.11764705882352941,
+      "precision": 0.08695652173913043,
+      "average_precision": 0.10098108082415967,
+      "expected_random_catches": 1.6638297872340426,
+      "lift": 1.2020460358056266
+    }
+  },
+  "queue_overlap": {
+    "shared_reviews": 6,
+    "caught_by_both": 1,
+    "isolation_only": 2,
+    "classifier_only": 1,
+    "missed_by_both": 13,
+    "net_change_in_catches": 1
+  }
+}
