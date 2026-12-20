@@ -132,3 +132,23 @@ dialog:has(.iqChat){width:min(485px,96vw);margin:auto 16px 16px auto;padding:21p
 @keyframes iqEnter{from{opacity:0;transform:translateY(15px)}}
 @keyframes iqPulse{from{opacity:.4}to{opacity:1}}
 @media print{.askIQ,dialog:has(.iqChat){display:none!important}}
+
+#batchUpload{display:grid;gap:20px;min-width:0}
+#batchUpload .card{min-width:0}
+#batchUpload [hidden]{display:none!important}
+#batchUpload p{color:var(--muted);font-size:14px;margin:16px 0}
+#batchUpload #upStatus{color:var(--fg);font-size:16px}
+#batchUpload #upStatus.upError{color:#eb7259}
+#batchUpload .upDrop{display:flex;flex-direction:column;width:100%;align-items:center;justify-content:center;gap:12px;margin-top:24px;padding:38px 12px;border:1px dashed var(--muted);border-radius:20px;background:radial-gradient(ellipse at 50% 0%,#aaff301a,transparent 75%),var(--tint);transition:border-color .25s}
+#batchUpload .upDrop:hover,#batchUpload .upDrop.over{border-color:var(--a);background-color:#a4d54020}
+.upDrop b{display:grid;place-items:center;background:#c4fa51;color:black;font-size:27px;width:54px;height:54px;border-radius:18px}
+.upDrop strong{font-size:clamp(20px,2.6vw,32px);letter-spacing:-.045em}
+.upDrop span{font-size:14px;color:var(--soft)}
+#upFileName{overflow-wrap:anywhere;font-weight:bold}
+#batchUpload button:disabled{opacity:.5;cursor:default}
+#batchUpload progress{width:100%;accent-color:#a4cd42}
+#batchUpload .axTabs{width:fit-content;margin-bottom:15px}
+#batchUpload .actions{flex-wrap:wrap}
+#batchUpload table{min-width:730px}
+#batchUpload tr{cursor:default}
+@media(prefers-reduced-motion:no-preference){#upOutput{animation:iqEnter .3s ease-out}}
