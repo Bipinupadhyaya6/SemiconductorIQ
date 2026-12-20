@@ -1,0 +1,22 @@
+services:
+  console:
+    environment:
+      SECOM_BACKEND: backend.main:app
+      SECOM_REVIEW_DIR: /review-store
+    volumes:
+      - review-data:/review-store
+      - type: bind
+        source: ../../machine_learning/secom_api/local
+        target: /app/machine_learning/secom_api/local
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../machine_learning/evaluation/secom_phase6_explanations.json
+        target: /app/machine_learning/evaluation/secom_phase6_explanations.json
+        read_only: true
+        bind:
+          create_host_path: false
+
+volumes:
+  review-data: {}

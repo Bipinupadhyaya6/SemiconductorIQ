@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 
 from backend.investigate import create_app as create_investigation_app
-from fastapi.responses import RedirectResponse
+from backend.review_history import attach
 
 
 def create_app():
@@ -19,9 +19,5 @@ def create_app():
     mimetypes.add_type("text/javascript", ".js")
     mimetypes.add_type("font/woff", ".woff")
     app.mount("/console", StaticFiles(directory=ui, html=True), name="quality-console")
-
-    @app.get("/", include_in_schema=False)
-    def root():
-        return RedirectResponse(url="/console/")
-
+    attach(app)
     return app
