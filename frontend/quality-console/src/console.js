@@ -1,3 +1,5 @@
+import {readJournal, editor} from './journal.js'
+import {motion} from './motion.js'
 import {icon as ic} from './icons.js'
 import {combine,group,names,fmt,lines,wafer} from './charts.js'
 const chip=new URL('./chip.svg',import.meta.url).href
@@ -21,7 +23,7 @@ function download(name,rows){
 export function mount(root,api){
  const ctrl=new AbortController()
  const on=(el,event,fn)=>el.addEventListener(event,fn,{signal:ctrl.signal})
- let data,q,m,d,rows,seen=new Set(),key,version=0,caseVersion=0
+ let journal=null,data,q,m,d,rows,seen=new Set(),key,version=0,caseVersion=0
  let page='overview',tab='c',filter='',query='',mode='',hidden='',limit=0,pos=0,caseId='',report,caseError='',dark=storage('iq:obsidian')!=='light'
  let mobile=false,loading=false,error='',previousFocus
  const by=id=>root.querySelector('#'+id)
@@ -61,7 +63,7 @@ export function mount(root,api){
   return `<footer><span>${ic('info',16)} Human review only${data.preview?' · Illustrative preview rows':''}</span><div>${btn('go:data','Dataset','','text')}${btn('go:guide','Help & guide','','text')}</div></footer>`
  }
  const help={
- queue:'Search ranked records and track reviews on this device.',
+ queue:'Search ranked records and track human reviews.',
  cases:'Explore the saved explanations for known failures selected by either model.',
  drift:'Compare training and validation readings before filling missing values.',
  models:'Compare the number of failures found at each review budget.',
@@ -98,12 +100,12 @@ export function mount(root,api){
  return `<tr data-act="record:${id}">${tab?`<td>${r[tab+'Rank']}</td><td>${link}</td><td><div class="score">${fmt(r[field])}${bar(r[field],max,tab==='i'?'b':'a')}</div></td>`:`<td>${link}</td><td>${r.cRank||'—'}</td><td>${r.iRank||'—'}</td>`}
  <td>${r.missing_sensors}</td><td>${badge(group(r))}</td>${home?'':`<td>${seen.has(r.record_id)?'<span class="good">Reviewed</span>':'Pending'}</td>`}<td>${ic('right',15)}</td></tr>`
  }).join('')}</tbody></table></div>${display.length?'':empty('No matches. Clear the filters or try another ID.')}
- ${home?'':`<div class="foot">Showing ${all.length} of ${rows.length} records · ${seen.size} marked reviewed on this device</div>`}`
+ ${home?'':`<div class="foot">Showing ${all.length} of ${rows.length} records · ${seen.size} marked reviewed ${journal?'on this server':'on this device'}</div>`}`
  }
  function queue(){
  const home=page==='overview'
  return `<section class="card tablecard"><div class="tabletop">${home?'<h2>Review queue</h2>':''}
- <div class="tabs">${[['','All records'],['c','Classifier'],['i','Isolation Forest']].filter(([k])=>!home||k).map(([k,n])=>btn('tab:'+k,n,'',tab===k?'chosen':'')).join('')}</div>
+ ${!home&&journal?btn('refresh','Refresh','reset','text'):''}<div class="tabs">${[['','All records'],['c','Classifier'],['i','Isolation Forest']].filter(([k])=>!home||k).map(([k,n])=>btn('tab:'+k,n,'',tab===k?'chosen':'')).join('')}</div>
  ${home?btn('go:queue','View all ('+rows.length+')','','text'):`<label class="field">${ic('search',16)}<input type="search" id="query" placeholder="Find record ID" aria-label="Filter records" value="${esc(query)}"></label>
  <label class="select"><select id="mode" aria-label="Review status">${[['','All statuses'],['todo','Pending'],['done','Reviewed']].map(([v,n])=>`<option value="${v}" ${mode===v?'selected':''}>${n}</option>`).join('')}</select>${ic('down',15)}</label>`}</div>
  ${filter?`<div class="filter">${badge(filter)}${btn('tab:','Clear filter','close','text')}</div>`:''}<div id="table">${table()}</div></section>`
@@ -147,17 +149,19 @@ export function mount(root,api){
  }
  function guide(){
  return `<section class="card padded guide"><h2>Review workflow</h2>${[
- ['queue','Start with the queue','Switch between models or view the combined list. Open a record to mark it reviewed. Your marks stay in this browser and never change the source labels.'],
+ ['queue','Start with the queue','Switch between models or view the combined list. Open a record to mark it reviewed. In full mode the server stores notes and decisions. In reports mode marks stay in this browser. Neither changes the source labels.'],
  ['cases','Inspect evidence','Only the four flagged historical failures have saved explanations. Effects are estimates. Model scores use different scales and are unsuitable for automatic pass or fail decisions.'],
  ['drift','Check sensor drift','IQR is the distance between the 25th and 75th percentiles. A change in the share of missing readings is measured in percentage points (pp).'],
  ['data','Understand the data','Search with Ctrl K or Command K. On the overview, CSV includes all flagged records. In the queue and sensor views it follows the active filters.']
  ].map(([k,n,t])=>`<article>${ic(k,25)}<div><h3>${n}</h3><p>${t}</p>${btn('go:'+k,pages[k],'','text')}</div></article>`).join('')}</section>`
  }
+ const animate = motion(root, ctrl.signal)
  function render(){
  document.documentElement.dataset.theme=dark?'dark':'light'
- if(loading||error){root.innerHTML=`<main class="loading"><section class="card padded"><img src="${chip}" width="42" alt=""><h2>${error?'Cannot load the review data':'Loading SemiconductorIQ…'}</h2>${error?`<p>${esc(error)}</p><p>Check the Phase 14 API and its saved reports.</p>${btn('refresh','Try again','reset','primary')}`:''}</section></main>`;return}
+ if(loading||error){root.innerHTML=`<main class="loading"><section class="card padded"><img src="${chip}" width="42" alt=""><h2>${error?'Cannot load the review data':'Loading SemiconductorIQ…'}</h2>${error?`<p>${esc(error)}</p><p>Check the Phase 14 API and its saved reports.</p>${btn('refresh','Try again','reset','primary')}`:''}</section></main>`;animate();return}
  const body={overview:()=>metrics()+`<div class="visuals">${lines(choices(),hidden,limit)}${wafer(rows,q.records)}</div>`+queue(),queue,cases:investigations,drift,models,data:dataset,guide}
  root.innerHTML=`<div class="shell ${mobile?'mobile':''}"><div class="main">${top()}<main>${heading()}${body[page]()}${footer()}</main></div></div><dialog id="dialog" aria-labelledby="dialogtitle"></dialog>`
+ animate(page, hidden + ":" + limit)
  }
 
  function results(term){
@@ -179,7 +183,7 @@ export function mount(root,api){
  show('Search console',`<label class="field">${ic('search')}<input type="search" id="term" placeholder="Search records, sensors or pages" aria-label="Search console"></label><div id="results">${results('')}</div>`)
  by('term').focus()
  }
- if(action==='profile')show('Workspace',`<div class="person"><span class="avatar">BP</span><span>Bipin · ML engineer</span></div>${facts([['Model',data.model.model_version],['Source',data.preview?'Preview data':'Phase 14 API'],['Reviewed on this device',seen.size+' of '+rows.length]])}<div class="actions">${btn('go:data','Dataset','data')}${btn('go:guide','Help & guide','guide')}${btn('alerts','Notifications','bell')}${btn('theme',dark?'Light mode':'Dark mode',dark?'sun':'moon')}</div>`)
+ if(action==='profile')show('Workspace',`<div class="person"><span class="avatar">BP</span><span>Bipin · ML engineer</span></div>${facts([['Model',data.model.model_version],['Source',data.preview?'Preview data':'Phase 14 API'],[journal?'Reviewed on this server':'Reviewed on this device',seen.size+' of '+rows.length]])}<div class="actions">${btn('go:data','Dataset','data')}${btn('go:guide','Help & guide','guide')}${btn('alerts','Notifications','bell')}${btn('theme',dark?'Light mode':'Dark mode',dark?'sun':'moon')}</div>`)
  if(action==='alerts')show('Notifications',`<h3>Sensor drift</h3><p>${d.distinct_flagged} sensors crossed at least one monitoring threshold.</p>${btn('go:drift','Inspect sensors','drift')}<h3>Review coverage</h3><p>Both models missed ${m.missed_by_both} of ${m.failures} historical failures. Human inspection remains important.</p>${btn('go:models','Compare performance','models')}`)
  if(action==='about')show('Historical validation',`<p>Sep 26 – Oct 5, 2008 · ${q.records} records</p><p>${data.preview?'This interactive preview uses reported totals with illustrative scores, rows, sensor details and case effects. It has no connection to your local API.':'The shared backend provides a single historical validation period.'}</p>${btn('go:data','View dataset','data')}`)
  if(action==='sensor'){
@@ -190,7 +194,7 @@ export function mount(root,api){
  const r=find(id),has=data.cases.some(k=>k.record_id===id)
  show(id,badge(group(r))+facts([['Classifier score',fmt(r.failure_score)],['Classifier review rank',r.cRank||'Outside list'],['Isolation Forest score',fmt(r.anomaly_score)],['Isolation review rank',r.iRank||'Outside list'],['Missing sensors',r.missing_sensors]])+
  `<p>${has?'This known validation failure has saved investigation evidence.':'No saved explanation for this record. A flag alone does not establish failure.'}</p>
- <div class="actions">${has?btn('case:'+id,'Investigate','cases'):''}${btn('mark:'+id,seen.has(id)?'Mark pending':'Mark reviewed','check','primary')}</div><small>Review status is local to this browser.</small>`)
+ <div class="actions">${has?btn('case:'+id,'Investigate','cases'):''}${journal?btn('journal:'+id,'Review & history','check','primary'):btn('mark:'+id,seen.has(id)?'Mark pending':'Mark reviewed','check','primary')}</div><small>${journal?'Reviews are saved on this server.':'Review status is local to this browser.'}</small>`)
  }
  }
  async function investigate(id,ai=false){
@@ -219,12 +223,16 @@ export function mount(root,api){
  download(prefix+'secom-drift',[fields,...d.flagged.filter(s=>!filter||s[filter]).map(r=>fields.map(f=>r[f]))])
  }else{
  const fields=['record_id','cRank','iRank','failure_score','anomaly_score','missing_sensors','in_both']
- download(prefix+'secom-review',[fields.concat(['local_reviewed','source']),...(page==='queue'?list():rows).map(r=>fields.map(f=>r[f]).concat([seen.has(r.record_id),data.preview?'illustrative':'historical_validation']))])
+ download(prefix+'secom-review',[fields.concat([journal?'server_reviewed':'local_reviewed','source']),...(page==='queue'?list():rows).map(r=>fields.map(f=>r[f]).concat([seen.has(r.record_id),data.preview?'illustrative':'historical_validation']))])
  }
  }
  function act(a){
  const [action,id]=a.split(':')
  if(['search','profile','about','alerts','sensor','record'].includes(action)){if(mobile){mobile=false;render()}return modal(action,id)}
+ if(action==='journal' && journal){
+   show('Review · '+esc(id),'')
+   return editor(id,journal.batch,by('dialog'),ctrl.signal,load)
+ }
  if(by('dialog')?.open)by('dialog').close()
  switch(action){
  case 'close':previousFocus?.focus();return
@@ -239,7 +247,7 @@ export function mount(root,api){
  case 'ai':return investigate(caseId,true)
  case 'tab':tab=id;filter='';break
  case 'line':hidden=hidden===id?'':id;break
- case 'mark':if(seen.has(id))seen.delete(id);else seen.add(id)
+ case 'mark':if(journal)return; if(seen.has(id))seen.delete(id);else seen.add(id)
  storage(key,JSON.stringify([...seen]));break
  case 'export':return csv()
  default:return
@@ -264,7 +272,7 @@ export function mount(root,api){
  if(e.target.id==='query'){query=e.target.value;by('table').innerHTML=table()}
  })
  on(root,'change',e=>{
- if(e.target.id==='range'){limit=+e.target.value;render()}
+ if(e.target.id==='range'){limit=+e.target.value;render();by('range').focus({preventScroll:true})}
  if(e.target.id==='mode'){mode=e.target.value;render()}
  })
  on(root,'pointermove',e=>{
@@ -290,7 +298,11 @@ export function mount(root,api){
  rows=combine(q)
  if(!data.cases.length||data.cases.some(r=>!find(r.record_id)))throw Error('Saved investigations do not match this batch.')
  key='iq:review:'+String(!!data.preview)+':'+data.model.model_version
- try{seen=new Set(JSON.parse(storage(key)||'[]').filter(find))}catch{seen=new Set()}
+ const saved=(data.model.reports_only || data.preview)?null:await readJournal(rows,ctrl.signal)
+ if(ctrl.signal.aborted||token!==version)return
+ journal=saved
+ if(journal)seen=journal.seen
+ else try{seen=new Set(JSON.parse(storage(key)||'[]').filter(find))}catch{seen=new Set()}
  loading=false
  if(page==='cases')return investigate(caseId||data.cases[0].record_id)
  render()

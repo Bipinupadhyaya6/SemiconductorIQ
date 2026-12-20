@@ -1,5 +1,5 @@
 // Local preview only. Keep the dashboard's normal Vite configuration untouched.
-const target = "http://127.0.0.1:8013";
+const target = "http://127.0.0.1:8017";
 export default {
   server: {
     host: "127.0.0.1", port: 5175, strictPort: true,

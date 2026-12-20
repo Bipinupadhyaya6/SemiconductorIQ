@@ -20,7 +20,7 @@ export function wafer(rows,total){
  let j=0, dies=''
  widths.forEach((n,y)=>{for(let x=0;x<n;x++){
  const g=cells[j++]
- dies+=`<rect x="${107+(x-(n-1)/2)*12}" y="${107+(y-8)*12}" width="10.65" height="10.65" rx="1.75" class="die ${g}"/>`
+ dies+=`<rect x="${107+(x-(n-1)/2)*12}" y="${107+(y-8)*12}" width="10.65" height="10.65" rx="1.75" class="die ${g}" style="--phase:-${(j*37)%43/10}s"/>`
  }})
  const legend=list.map((k,i)=>`<button class="key" data-act="${k==='none'?'data':'filter:'+k}"><i class="dot ${k}"></i>${names[k]} <strong>${counts[i]}</strong></button>`).join('')
  return `<section class="card wafer"><div class="between"><h2>Review map</h2><button class="icon" aria-label="About this schematic" data-act="go:data">${icon('info',17)}</button></div>
@@ -50,7 +50,7 @@ export function lines(rows,hidden,limit){
  path+=`C${X(i-1)+step},${Y(rows[i-1][field])} ${X(i)-step},${Y(rows[i][field])} ${X(i)},${Y(rows[i][field])}`
  }
  curves+=`<defs><linearGradient id="grad-${key}" x1="0" x2="0" y1="0" y2="1"><stop stop-color="var(--${key})" stop-opacity=".24"/><stop offset="1" stop-color="var(--${key})" stop-opacity=".015"/></linearGradient></defs>
- <path d="${path} L586 184H38Z" fill="url(#grad-${key})"/><path d="${path}" fill="none" stroke="var(--${key})" stroke-width="2.1" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`
+ <g class="series ${key}"><path d="${path} L586 184H38Z" fill="url(#grad-${key})"/><path d="${path}" fill="none" stroke="var(--${key})" stroke-width="2.1" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path class="glint" d="${path}" pathLength="100" fill="none" stroke="var(--${key})" stroke-width="3" stroke-linecap="round"/></g>`
  }
  return `<section class="card chart"><div class="between"><h2>Model scores</h2><label class="select"><select id="range" aria-label="Score window"><option value="0">All flagged</option><option value="20" ${limit?'selected':''}>Last 20 IDs</option></select>${icon('down',15)}</label></div>
  <div class="legend">${legend}</div>

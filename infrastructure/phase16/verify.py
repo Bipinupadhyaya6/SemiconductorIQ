@@ -75,6 +75,8 @@ def verify(strict=True):
         print("Reports only | No predictions available")
     else:
         require(model["ready"] is True, "Model not ready")
+        journal = call(api + "reviews")
+        require(len(journal["records"]) == batch["queues"]["unique_reviews"], "Review database not ready")
         example = json.loads((LOCAL / "example.json").read_text(encoding="utf-8"))
         expected = json.loads((LOCAL / "expected.json").read_text(encoding="utf-8"))
         predicted = call(api + "predict", example)

@@ -425,3 +425,53 @@ footer .text:hover{color:var(--link)}
  .tabletop .field{width:100%;flex-basis:100%}
  .utilities .avatar{margin:0}
 }
+
+/* Dashboard motion */
+.glint{display:none}
+.waferbody:has(.key:is(:hover,:focus-visible) .a) .die:is(.b,.both),
+.waferbody:has(.key:is(:hover,:focus-visible) .b) .die:is(.a,.both),
+.waferbody:has(.key:is(:hover,:focus-visible) .both) .die:is(.a,.b){opacity:.2;animation:none}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes rise{from{opacity:0;translate:0 14px}}
+ @keyframes settle{from{opacity:.25;scale:1.09;translate:2% 0}}
+ @keyframes traceIn{from{clip-path:inset(-10% 100% -10% -10%)}to{clip-path:inset(-10%)}}
+ @keyframes flow{to{stroke-dashoffset:-110}}
+ @keyframes signal{0%,65%,100%{opacity:.78}82%{opacity:1;filter:brightness(1.35) drop-shadow(0 0 4px var(--color))}}
+ @keyframes expand{from{scale:0 1}}
+ @keyframes ripple{to{scale:4;opacity:0}}
+ .enter .media{animation:settle 1.3s cubic-bezier(.16,1,.3,1) backwards}
+ .enter :is(.eyebrow,h1,.actions,.scope,.metric,main>section:not(.hero),.visuals),dialog[open]{animation:rise .58s cubic-bezier(.22,1,.36,1) backwards}
+ .enter h1{animation-delay:70ms}
+ .enter :is(.actions,.scope){animation-delay:140ms}
+ .enter .metric{animation-delay:190ms}
+ .enter .metric:nth-child(2){animation-delay:245ms}
+ .enter .metric:nth-child(3){animation-delay:300ms}
+ .enter .metric:nth-child(4),.enter .visuals{animation-delay:355ms}
+ .visible.draw .series{animation:traceIn 1.25s ease-in-out backwards}
+ .visible.draw .series.b{animation-delay:.14s}
+ #plot:is(:hover,:focus) .series{animation:none}
+ .visible .glint{display:block;stroke-dasharray:2 108;filter:brightness(1.6) drop-shadow(0 0 3px var(--color));animation:flow 7s linear infinite}
+ .visible .b .glint{animation-duration:9s}
+ #plot:is(:hover,:focus) .glint{display:none}
+ .visible .die:not(.none){animation:signal 4.3s var(--phase) infinite ease-in-out}
+ .visible.bar i,.visible.effect i{transform-origin:left;animation:expand .72s cubic-bezier(.2,.7,.3,1) backwards}
+ .visible.effect i[style*="right"]{transform-origin:right}
+ button{transition:background .18s,border-color .18s,box-shadow .2s,translate .22s,scale .15s}
+ button:active{scale:.96}
+ .click-ring{position:fixed;pointer-events:none;z-index:9999;width:14px;height:14px;margin:-7px;border-radius:50%;border:1px solid var(--lime);animation:ripple .42s ease-out forwards}
+ @media(hover:hover){
+  :is(.metric,.actions button):hover{translate:0 -3px;box-shadow:0 10px 28px #0003;border-color:var(--lime)}
+  .actions .primary:hover{box-shadow:0 6px 28px #b7f23638}
+ }
+}
+
+.journal label{display:grid;gap:6px;margin:16px 0;font-size:14px}
+.journal input:not([type=checkbox]),.journal textarea{width:100%;color:var(--fg);background:var(--tint);padding:12px;border:1px solid var(--edge);border-radius:10px;font:inherit}
+.journal textarea{resize:vertical}
+.journal .complete{display:flex;align-items:center;gap:10px}
+.journal input[type=checkbox]{accent-color:var(--a);width:18px;height:18px}
+.journal article{padding:15px 0;border-bottom:1px solid var(--edge);font-size:14px;overflow-wrap:anywhere}
+.journal article div{white-space:pre-wrap;margin-top:8px}
+.journal .actions{margin-top:16px}
+.journal [aria-live]{color:var(--orange);font-size:14px}
+.journal button:disabled{opacity:.6}

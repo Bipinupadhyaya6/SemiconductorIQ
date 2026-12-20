@@ -7,7 +7,7 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements.txt && python -m pip check
 COPY source/ ./
-RUN mkdir -p machine_learning/secom_api/local machine_learning/evaluation /reports \
+RUN mkdir -p machine_learning/secom_api/local machine_learning/evaluation /reports /review-store && chown 10001:10001 /review-store \
     && chmod -R a+rX /app
 USER 10001:10001
 EXPOSE 8000
