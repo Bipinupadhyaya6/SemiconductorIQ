@@ -1,0 +1,67 @@
+name: SECOM API CI
+
+"on":
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: secom-api-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Test SECOM API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            machine_learning/secom_api/requirements-api.txt
+            machine_learning/secom_api/requirements-ci.txt
+
+      - name: Install isolated test dependencies
+        run: |
+          python -m pip install -r machine_learning/secom_api/requirements-ci.txt
+          python -m pip check
+
+      - name: Test batch logic, monitoring and the HTTP service
+        run: python -m unittest discover -s machine_learning/secom_api -t . -p 'test_*.py' -v
+
+      - name: Generate API contract for the team
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from machine_learning.secom_api.monitoring import app
+          schema = app.openapi()
+          output = Path("ci-contract")
+          output.mkdir()
+          (output / "openapi.json").write_text(json.dumps(schema, indent=2, allow_nan=False), encoding="utf-8")
+          print("Documented paths", len(schema["paths"]))
+          PY
+
+      - name: Save the tested OpenAPI contract
+        uses: actions/upload-artifact@v7
+        with:
+          name: secom-openapi
+          path: ci-contract/openapi.json
+          if-no-files-found: error
+          retention-days: 14
