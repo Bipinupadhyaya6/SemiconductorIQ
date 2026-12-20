@@ -7,9 +7,9 @@ import os
 from pathlib import Path
 import sqlite3
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Response, Request
 from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Decision(BaseModel):
@@ -17,16 +17,7 @@ class Decision(BaseModel):
     batch: str = Field(pattern=r"^[a-f0-9]{64}$")
     revision: int = Field(ge=0, le=2147483647)
     reviewed: bool
-    reviewer: str = Field(min_length=1, max_length=60)
     note: str = Field(default="", max_length=1000)
-
-    @field_validator("reviewer")
-    @classmethod
-    def name(cls, name):
-        if not name.strip() or not name.isprintable():
-            raise ValueError("Enter a reviewer name.")
-        return name.strip()
-
 
 def attach(app, database=None, get_validation=None):
     if get_validation is None:
@@ -83,7 +74,11 @@ def attach(app, database=None, get_validation=None):
             return {"batch": batch, "items": [encode(r) for r in rows]}
 
     @router.put("/{record_id}")
-    def save(record_id: str, decision: Decision):
+    def save(record_id: str, decision: Decision, request: Request):
+        account = getattr(request.state, "account", None)
+        if not account or account["role"] not in ("admin", "backend", "data"):
+            raise HTTPException(403, "Review access required.")
+        reviewer = f"{account['display']} (@{account['username']})"
         batch, ids = scope()
         if batch != decision.batch:
             raise HTTPException(409, "Queue changed. Refresh before reviewing.")
@@ -97,7 +92,7 @@ def attach(app, database=None, get_validation=None):
                 raise HTTPException(409, "Another review was saved. Copy your note and refresh the queue.")
             saved = datetime.now(timezone.utc).isoformat()
             conn.execute("INSERT INTO decisions VALUES (?,?,?,?,?,?,?)",
-                         (batch, record_id, version+1, int(decision.reviewed), decision.reviewer,
+                         (batch, record_id, version+1, int(decision.reviewed), reviewer,
                           decision.note.strip(), saved))
             return {"record_id": record_id, "revision": version+1, "saved_at": saved}
 

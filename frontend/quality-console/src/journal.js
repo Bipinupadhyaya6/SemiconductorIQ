@@ -1,9 +1,10 @@
+import {apiFetch} from './session.js'
 const endpoint = '/api/v1/reviews'
 const escapeText = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;')
   .replaceAll('>','&gt;').replaceAll('"','&quot;')
 
 async function request(path, signal, body) {
-  const response = await fetch(endpoint + path, {
+  const response = await apiFetch(endpoint + path, {
     signal, cache:'no-store',
     ...(body ? { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) } : {})
   })
@@ -21,10 +22,10 @@ export async function readJournal(rows,signal) {
   if (ids.size !== rows.length || rows.some(r=>!ids.has(r.record_id))) {
     throw Error('The validation batch changed. Refresh the console.')
   }
-  return {batch:data.batch, seen:new Set(data.items.filter(i=>i.reviewed).map(i=>i.record_id))}
+  return {batch:data.batch, items:data.items, seen:new Set(data.items.filter(i=>i.reviewed).map(i=>i.record_id))}
 }
 
-export async function editor(id,batch,dialog,signal,reload) {
+export async function editor(id,batch,dialog,signal,reload,user) {
   const box=document.createElement('section')
   box.className='journal'
   box.textContent='Loading review history…'
@@ -35,10 +36,8 @@ export async function editor(id,batch,dialog,signal,reload) {
     if(data.batch!==batch) throw Error('Queue changed. Refresh the console.')
     const previous=data.items[0]
     const revision=previous?.revision || 0
-    let name=''
-    try {name=localStorage.getItem('iq:reviewer')||''} catch {}
     box.innerHTML=`<form>
-      <label>Reviewer name<input name="reviewer" required maxlength="60" placeholder="Your name" autocomplete="off" value="${escapeText(name)}"></label>
+      <p>Signed in as <strong>${escapeText(user.display)} (@${escapeText(user.username)})</strong></p>
       <label>Review note<textarea name="note" rows="3" maxlength="1000" placeholder="What did you check?"></textarea></label>
       <label class="complete"><input type="checkbox" name="reviewed" ${previous?.reviewed?'checked':''}> Mark reviewed</label>
       <small>Clear the checkbox to leave this record pending. Notes are visible to everyone using this server.</small>
@@ -50,21 +49,19 @@ export async function editor(id,batch,dialog,signal,reload) {
        <small>${escapeText(new Date(item.saved_at).toLocaleString())} · Revision ${item.revision}</small>
        <div>${escapeText(item.note)}</div></article>`).join(''):'<p>No saved reviews yet.</p>'}`
     const form=box.querySelector('form')
+    if(!user.canWrite){form.remove();return}
     const button=form.querySelector('[type=submit]')
     const status=form.querySelector('[aria-live]')
     form.onsubmit=async e=>{
       e.preventDefault()
       const fields=new FormData(form)
-      const reviewer=fields.get('reviewer').trim()
-      if(!reviewer){status.textContent='Enter your name.';return}
       if(button.disabled)return
       button.disabled=true
       status.textContent='Saving…'
       try {
         await request('/'+encodeURIComponent(id),signal,{
-          batch,revision,reviewer,note:fields.get('note'),reviewed:fields.has('reviewed')
+          batch,revision,note:fields.get('note'),reviewed:fields.has('reviewed')
         })
-        try {localStorage.setItem('iq:reviewer',reviewer)} catch {}
         if(box.isConnected&&dialog.open){dialog.close();reload()}
       }catch(err){status.textContent=err.message;button.disabled=false}
     }

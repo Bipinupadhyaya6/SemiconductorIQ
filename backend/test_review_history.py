@@ -22,12 +22,16 @@ class ReviewTests(unittest.TestCase):
         self.q = dict(review_only=True, classifier=[{"record_id": "secom-001304"}],
                       isolation_forest=[], model_version="v1")
         self.start()
-        self.item = dict(batch=self.call()[1]["batch"], revision=0, reviewer="Bipin",
+        self.item = dict(batch=self.call()[1]["batch"], revision=0,
                          reviewed=True, note="Verify the measurement log.")
         self.rid = "/secom-001304"
 
     def start(self):
         app = FastAPI()
+        @app.middleware("http")
+        async def identify(request, call_next):
+            request.state.account = dict(role="data", username="amit", display="Amit")
+            return await call_next(request)
         attach(app, Path(self.temp.name) / "test.sqlite3",
                lambda: dict(scope="historical_validation", queues=self.q))
         sock = socket.socket()
@@ -66,7 +70,7 @@ class ReviewTests(unittest.TestCase):
 
     def test_concurrent_writers(self):
         with ThreadPoolExecutor(2) as pool:
-            codes = list(pool.map(lambda name: self.call(self.rid, dict(self.item, reviewer=name))[0],
+            codes = list(pool.map(lambda name: self.call(self.rid, dict(self.item, note=name))[0],
                                   ["Amit", "Bipin"]))
         self.assertEqual(sorted(codes), [200, 409])
 

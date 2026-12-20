@@ -20,7 +20,7 @@ ML = Path("machine_learning/secom_api")
 LOCAL = ROOT / ML / "local"
 UI = Path("frontend/quality-console/src")
 ASSETS = ("400Regular.woff 700Bold.woff OFL.txt SpaceGrotesk-OFL.txt charts.js chip.svg client.js "
-          "console.js motion.js journal.js icons.js index.html main.js processor.webp space-400Regular.woff "
+          "console.js motion.js journal.js session.js analytics.js access.css icons.js index.html main.js processor.webp space-400Regular.woff "
           "space-700Bold.woff style.css").split()
 PACKAGES = {"numpy": "numpy", "sklearn": "scikit-learn", "pandas": "pandas", "joblib": "joblib"}
 PROJECT = "semiconductoriq-phase16"
@@ -64,6 +64,8 @@ def stage(context, meta, reports):
     src = context / "source"
     copy(HERE / "Dockerfile", context / "Dockerfile")
     copy(HERE / "probe.py", src / "probe.py")
+    copy(ROOT / "backend/access.py", src / "backend/access.py")
+    (src / "backend/__init__.py").touch()
     for name in ASSETS:
         copy(ROOT / UI / name, src / UI / name)
     requirements = ["fastapi>=0.115,<1", "pydantic>=2.8,<3", "uvicorn>=0.30,<1"]
@@ -174,7 +176,7 @@ def main():
                       "python infrastructure/phase16/run.py up --reports", file=sys.stderr)
             raise
     run(*compose, "up", "-d", "--force-recreate", "--wait", "--wait-timeout", "150")
-    verify()
+    print("Create the first administrator inside the container, then run run.py verify. See docs/phase18-access.md.")
 
 
 if __name__ == "__main__":

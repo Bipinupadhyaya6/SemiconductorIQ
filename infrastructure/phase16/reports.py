@@ -41,3 +41,6 @@ def investigation(req: Case):
     if req.record_id not in data["cases"]:
         raise HTTPException(404, "No saved investigation for this record.")
     return data["cases"][req.record_id]
+
+from backend.access import protect
+protect(app)

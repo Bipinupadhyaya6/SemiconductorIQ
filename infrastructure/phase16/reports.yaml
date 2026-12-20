@@ -2,10 +2,16 @@ services:
   console:
     image: semiconductoriq-reports:phase16
     command: ["python", "-m", "uvicorn", "reports:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      SECOM_REVIEW_DIR: /review-store
     volumes:
+      - review-data:/review-store
       - type: bind
         source: ./.work/reports.json
         target: /reports/reports.json
         read_only: true
         bind:
           create_host_path: false
+
+volumes:
+  review-data: {}
