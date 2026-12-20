@@ -1,3 +1,4 @@
+import {adminPanel} from './admin.js'
 import {archive} from './history.js'
 import {upload} from './upload.js'
 import {chat} from './assistant.js'
@@ -177,7 +178,12 @@ function workspace(root,api,user){
  function render(){
  detach?.();detach=null
  document.documentElement.dataset.theme=dark?'dark':'light'
- if(loading||error){root.innerHTML=`<main class="loading"><section class="card padded"><img src="${chip}" width="42" alt=""><h2>${error?'Cannot load the review data':'Loading SemiconductorIQ…'}</h2>${error?`<p>${esc(error)}</p><p>Check the Phase 14 API and its saved reports.</p>${btn('refresh','Try again','reset','primary')}`:''}</section></main>`;animate();return}
+ if(page==='admin'&&user.role==='admin'){
+  root.innerHTML=`<div class="shell"><div class="main"><main><div class="heading"><div><h1>Admin control center</h1><div class="subtitle">SemiconductorIQ · Signed in as @${esc(user.username)}</div></div><div class="actions">${btn('exitadmin','Overview')}${btn('users','Team accounts','','primary')}${btn('logout','Sign out')}</div></div><section id="adminPanel"></section></main></div></div><dialog id="dialog" aria-labelledby="dialogtitle"></dialog>`
+  detach=adminPanel(by('adminPanel'),user)
+  return
+ }
+ if(loading||error){root.innerHTML=`<main class="loading"><section class="card padded"><img src="${chip}" width="42" alt=""><h2>${error?'Cannot load the review data':'Loading SemiconductorIQ…'}</h2>${error?`<p>${esc(error)}</p><p>Check the Phase 14 API and its saved reports.</p>${btn('refresh','Try again','reset','primary')}${user.role==='admin'?btn('admin','Admin control center'):''}`:''}</section></main>`;animate();return}
  const body={archive:()=>'<section id="archive"></section>',upload:()=>'<section id="batchUpload"></section>',replay:()=>'<section id="replay"></section>',overview:()=>metrics()+`<div class="visuals">${lines(choices(),hidden,limit)}${wafer(rows,q.records)}</div>`+queue(),queue,cases:investigations,drift,models,analytics:()=>analysis(summary()),data:dataset,guide}
  root.innerHTML=`<div class="shell ${mobile?'mobile':''}"><div class="main">${top()}<main>${heading()}${body[page]()}${footer()}${['upload','archive'].includes(page)?'':'<button class="askIQ" data-act="ask" aria-label="Ask IQ about validation"><span>✦</span> Ask IQ</button>'}</main></div></div><dialog id="dialog" aria-labelledby="dialogtitle"></dialog>`
  if(page==='archive'&&canScore())detach=archive(by('archive'),download)
@@ -205,7 +211,7 @@ function workspace(root,api,user){
  show('Search console',`<label class="field">${ic('search')}<input type="search" id="term" placeholder="Search records, sensors or pages" aria-label="Search console"></label><div id="results">${results('')}</div>`)
  by('term').focus()
  }
- if(action==='profile')show('Workspace',`<div class="person"><span class="avatar">${esc(user.initials)}</span><span>${esc(user.display)} · ${esc(user.roleLabel)}</span></div>${facts([['Model',data.model.model_version],['Source',data.preview?'Preview data':'Phase 14 API'],[journal?'Reviewed on this server':'Reviewed on this device',seen.size+' of '+rows.length]])}<div class="actions">${user.role==='admin'?btn('users','Team accounts'):''}${btn('logout','Sign out','','primary')}${btn('go:data','Dataset','data')}${btn('go:guide','Help & guide','guide')}${btn('alerts','Notifications','bell')}${btn('theme',dark?'Light mode':'Dark mode',dark?'sun':'moon')}</div>`)
+ if(action==='profile')show('Workspace',`<div class="person"><span class="avatar">${esc(user.initials)}</span><span>${esc(user.display)} · ${esc(user.roleLabel)}</span></div>${facts([['Model',data.model.model_version],['Source',data.preview?'Preview data':'Phase 14 API'],[journal?'Reviewed on this server':'Reviewed on this device',seen.size+' of '+rows.length]])}<div class="actions">${user.role==='admin'?btn('admin','Admin control center','','primary')+btn('users','Team accounts'):''}${btn('logout','Sign out','','primary')}${btn('go:data','Dataset','data')}${btn('go:guide','Help & guide','guide')}${btn('alerts','Notifications','bell')}${btn('theme',dark?'Light mode':'Dark mode',dark?'sun':'moon')}</div>`)
  if(action==='alerts')show('Notifications',`${btn('go:replay','Open alert center','bell','primary')}<h3>Sensor drift</h3><p>${d.distinct_flagged} sensors crossed at least one monitoring threshold.</p>${btn('go:drift','Inspect sensors','drift')}<h3>Review coverage</h3><p>Both models missed ${m.missed_by_both} of ${m.failures} historical failures. Human inspection remains important.</p>${btn('go:models','Compare performance','models')}`)
  if(action==='about')show('Historical validation',`<p>Sep 26 – Oct 5, 2008 · ${q.records} records</p><p>${data.preview?'This interactive preview uses reported totals with illustrative scores, rows, sensor details and case effects. It has no connection to your local API.':'The shared backend provides a single historical validation period.'}</p>${btn('go:data','View dataset','data')}`)
  if(action==='sensor'){
@@ -263,6 +269,8 @@ function workspace(root,api,user){
  }
  if(by('dialog')?.open)by('dialog').close()
  switch(action){
+ case 'admin':if(user.role==='admin'){mobile=false;caseVersion++;page='admin';render();window.scrollTo(0,0)}return
+ case 'exitadmin':page='overview';return load()
  case 'measure':metric=id;break
  case 'layer':layer=id;break
  case 'print':return window.print()
@@ -315,7 +323,7 @@ function workspace(root,api,user){
  on(root,'pointerout',e=>{if(e.target.closest('#plot')&&!by('plot').contains(e.relatedTarget))hideTip()})
  on(root,'focusout',hideTip)
  on(document,'keydown',e=>{
- if(error||loading)return
+ if(error||loading||page==='admin')return
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();modal('search')}
  if(e.key==='Escape'&&mobile&&!by('dialog').open){mobile=false;render()}
  if(e.target.id==='term'&&e.key==='Enter')by('results').querySelector('button')?.click()
