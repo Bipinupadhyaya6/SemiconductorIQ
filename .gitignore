@@ -226,3 +226,5 @@ __marimo__/
 data/raw/
 .ipynb_checkpoints/
 __pycache__/
+/.venv-mlflow/
+/.mlflow-local/
