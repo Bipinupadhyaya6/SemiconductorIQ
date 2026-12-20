@@ -1,0 +1,380 @@
+{
+  "model_version": "secom-review-v1",
+  "review_only": true,
+  "records": 235,
+  "reviews_per_model": 23,
+  "shared_reviews": 6,
+  "unique_reviews": 40,
+  "classifier": [
+    {
+      "record_id": "secom-001327",
+      "rank": 1,
+      "failure_score": 0.4379664772148879,
+      "anomaly_score": 0.42462642963841785,
+      "missing_sensors": 8,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001258",
+      "rank": 2,
+      "failure_score": 0.16947500581481623,
+      "anomaly_score": 0.4538812739175373,
+      "missing_sensors": 16,
+      "in_both": true
+    },
+    {
+      "record_id": "secom-001312",
+      "rank": 3,
+      "failure_score": 0.1380141974839061,
+      "anomaly_score": 0.42699039057736254,
+      "missing_sensors": 16,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001224",
+      "rank": 4,
+      "failure_score": 0.09944963879306454,
+      "anomaly_score": 0.4103610767452911,
+      "missing_sensors": 16,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001262",
+      "rank": 5,
+      "failure_score": 0.08470043880885453,
+      "anomaly_score": 0.42381741092577974,
+      "missing_sensors": 12,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001284",
+      "rank": 6,
+      "failure_score": 0.08465233471697638,
+      "anomaly_score": 0.42955913660554756,
+      "missing_sensors": 20,
+      "in_both": true
+    },
+    {
+      "record_id": "secom-001310",
+      "rank": 7,
+      "failure_score": 0.08289988201634796,
+      "anomaly_score": 0.431052039044212,
+      "missing_sensors": 12,
+      "in_both": true
+    },
+    {
+      "record_id": "secom-001304",
+      "rank": 8,
+      "failure_score": 0.08231289145589146,
+      "anomaly_score": 0.43426895680761124,
+      "missing_sensors": 16,
+      "in_both": true
+    },
+    {
+      "record_id": "secom-001193",
+      "rank": 9,
+      "failure_score": 0.07897445390591178,
+      "anomaly_score": 0.4007329752192676,
+      "missing_sensors": 8,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001254",
+      "rank": 10,
+      "failure_score": 0.06336477410497647,
+      "anomaly_score": 0.40683243027998156,
+      "missing_sensors": 12,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001172",
+      "rank": 11,
+      "failure_score": 0.06292657113656762,
+      "anomaly_score": 0.4025604553259794,
+      "missing_sensors": 12,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001305",
+      "rank": 12,
+      "failure_score": 0.05691848181098408,
+      "anomaly_score": 0.42981570141967973,
+      "missing_sensors": 16,
+      "in_both": true
+    },
+    {
+      "record_id": "secom-001324",
+      "rank": 13,
+      "failure_score": 0.054524363910908424,
+      "anomaly_score": 0.42340379646947823,
+      "missing_sensors": 28,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001308",
+      "rank": 14,
+      "failure_score": 0.05333306435155816,
+      "anomaly_score": 0.42789790053045046,
+      "missing_sensors": 8,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001242",
+      "rank": 15,
+      "failure_score": 0.05248957818693343,
+      "anomaly_score": 0.39453413597445997,
+      "missing_sensors": 16,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001210",
+      "rank": 16,
+      "failure_score": 0.052251864392136124,
+      "anomaly_score": 0.41209645675249335,
+      "missing_sensors": 24,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001317",
+      "rank": 17,
+      "failure_score": 0.051116302582366734,
+      "anomaly_score": 0.41825419710347267,
+      "missing_sensors": 28,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001246",
+      "rank": 18,
+      "failure_score": 0.04781513805140085,
+      "anomaly_score": 0.4347373137209399,
+      "missing_sensors": 8,
+      "in_both": true
+    },
+    {
+      "record_id": "secom-001252",
+      "rank": 19,
+      "failure_score": 0.04780480153868306,
+      "anomaly_score": 0.42035604392728315,
+      "missing_sensors": 12,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001222",
+      "rank": 20,
+      "failure_score": 0.04718872374128167,
+      "anomaly_score": 0.4015395040587678,
+      "missing_sensors": 20,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001245",
+      "rank": 21,
+      "failure_score": 0.04386539406941679,
+      "anomaly_score": 0.4059989202555344,
+      "missing_sensors": 12,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001134",
+      "rank": 22,
+      "failure_score": 0.04385528252109083,
+      "anomaly_score": 0.4061561386460062,
+      "missing_sensors": 12,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001140",
+      "rank": 23,
+      "failure_score": 0.0429181733605287,
+      "anomaly_score": 0.39773128978503003,
+      "missing_sensors": 36,
+      "in_both": false
+    }
+  ],
+  "isolation_forest": [
+    {
+      "record_id": "secom-001258",
+      "rank": 1,
+      "failure_score": 0.16947500581481623,
+      "anomaly_score": 0.4538812739175373,
+      "missing_sensors": 16,
+      "in_both": true
+    },
+    {
+      "record_id": "secom-001124",
+      "rank": 2,
+      "failure_score": 0.006839626273354829,
+      "anomaly_score": 0.45039909619256624,
+      "missing_sensors": 32,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001125",
+      "rank": 3,
+      "failure_score": 0.012104935330865428,
+      "anomaly_score": 0.44906868708980047,
+      "missing_sensors": 16,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001178",
+      "rank": 4,
+      "failure_score": 0.03718834879740793,
+      "anomaly_score": 0.4484621764920392,
+      "missing_sensors": 8,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001231",
+      "rank": 5,
+      "failure_score": 0.03830800599136657,
+      "anomaly_score": 0.44527692940619246,
+      "missing_sensors": 28,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001113",
+      "rank": 6,
+      "failure_score": 0.008194942536377054,
+      "anomaly_score": 0.44517745600363784,
+      "missing_sensors": 12,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001321",
+      "rank": 7,
+      "failure_score": 0.013435410449377214,
+      "anomaly_score": 0.4440830813853608,
+      "missing_sensors": 20,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001280",
+      "rank": 8,
+      "failure_score": 0.009499752971590324,
+      "anomaly_score": 0.44360308404895693,
+      "missing_sensors": 20,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001145",
+      "rank": 9,
+      "failure_score": 0.007602956100255228,
+      "anomaly_score": 0.4419182110487657,
+      "missing_sensors": 16,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001268",
+      "rank": 10,
+      "failure_score": 0.031520610425144126,
+      "anomaly_score": 0.4354234955350987,
+      "missing_sensors": 8,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001246",
+      "rank": 11,
+      "failure_score": 0.04781513805140085,
+      "anomaly_score": 0.4347373137209399,
+      "missing_sensors": 8,
+      "in_both": true
+    },
+    {
+      "record_id": "secom-001304",
+      "rank": 12,
+      "failure_score": 0.08231289145589146,
+      "anomaly_score": 0.43426895680761124,
+      "missing_sensors": 16,
+      "in_both": true
+    },
+    {
+      "record_id": "secom-001309",
+      "rank": 13,
+      "failure_score": 0.023655978380484537,
+      "anomaly_score": 0.43393570140586324,
+      "missing_sensors": 20,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001158",
+      "rank": 14,
+      "failure_score": 0.013231322404496895,
+      "anomaly_score": 0.433331211433889,
+      "missing_sensors": 16,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001298",
+      "rank": 15,
+      "failure_score": 0.01705483536228618,
+      "anomaly_score": 0.43191210606490893,
+      "missing_sensors": 16,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001310",
+      "rank": 16,
+      "failure_score": 0.08289988201634796,
+      "anomaly_score": 0.431052039044212,
+      "missing_sensors": 12,
+      "in_both": true
+    },
+    {
+      "record_id": "secom-001152",
+      "rank": 17,
+      "failure_score": 0.0219116642859268,
+      "anomaly_score": 0.4307635224525092,
+      "missing_sensors": 20,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001305",
+      "rank": 18,
+      "failure_score": 0.05691848181098408,
+      "anomaly_score": 0.42981570141967973,
+      "missing_sensors": 16,
+      "in_both": true
+    },
+    {
+      "record_id": "secom-001292",
+      "rank": 19,
+      "failure_score": 0.015060955011465073,
+      "anomaly_score": 0.4296319747967204,
+      "missing_sensors": 28,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001284",
+      "rank": 20,
+      "failure_score": 0.08465233471697638,
+      "anomaly_score": 0.42955913660554756,
+      "missing_sensors": 20,
+      "in_both": true
+    },
+    {
+      "record_id": "secom-001188",
+      "rank": 21,
+      "failure_score": 0.01606697844911763,
+      "anomaly_score": 0.42939623536576554,
+      "missing_sensors": 20,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001293",
+      "rank": 22,
+      "failure_score": 0.01049483828943801,
+      "anomaly_score": 0.428920951360395,
+      "missing_sensors": 16,
+      "in_both": false
+    },
+    {
+      "record_id": "secom-001294",
+      "rank": 23,
+      "failure_score": 0.015690738710757296,
+      "anomaly_score": 0.42891871182155833,
+      "missing_sensors": 16,
+      "in_both": false
+    }
+  ]
+}
