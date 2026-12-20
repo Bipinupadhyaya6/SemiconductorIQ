@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 
 from backend.investigate import create_app as create_investigation_app
+from backend.access import protect
 from backend.review_history import attach
 
 
@@ -20,4 +21,5 @@ def create_app():
     mimetypes.add_type("font/woff", ".woff")
     app.mount("/console", StaticFiles(directory=ui, html=True), name="quality-console")
     attach(app)
+    protect(app)
     return app

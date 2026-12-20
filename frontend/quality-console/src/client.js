@@ -1,3 +1,4 @@
+import {apiFetch} from './session.js'
 import { combine } from './charts.js'
 
 async function request(path, signal, payload) {
@@ -6,7 +7,7 @@ async function request(path, signal, payload) {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   })
-  const response = await fetch('/api/v1/' + path, options)
+  const response = await apiFetch('/api/v1/' + path, options)
   const json = await response.json().catch(() => null)
   if (!response.ok || !json) {
     const reason = typeof json?.detail === 'string' ? json.detail : 'Check the shared API and saved reports.'

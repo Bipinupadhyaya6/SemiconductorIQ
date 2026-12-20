@@ -1,0 +1,73 @@
+main.signin{max-width:none;padding:0;display:grid;grid-template-columns:1.3fr 1fr;gap:0;background:#090909;min-height:100svh;color:#f9f9f7}
+.loginArt{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;padding:clamp(30px,5vw,92px);border-right:1px solid #252525;background:#030303}
+.loginArt:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#030303 3%,transparent 35%,transparent 51%,#030303 84%),url('./processor.webp') 90% 39%/155% auto no-repeat;animation:focusChip 1.25s ease-out}
+.loginBrand{display:flex;align-items:center;font:700 24px Space,Inter,sans-serif;letter-spacing:-.055em}
+.loginBrand img{width:36px;margin-right:9px}
+.signin em{color:var(--lime);font-style:normal}
+.signin h1{margin-top:20px;font-size:clamp(56px,6.5vw,126px);line-height:.94;letter-spacing:-.075em}
+.loginPanel{display:grid;place-items:center;padding:38px 9%}
+.loginPanel form{width:min(100%,385px);animation:enterForm .5s ease-out}
+.loginPanel h2{font-size:clamp(42px,4.6vw,68px);letter-spacing:-.07em;margin:21px 0 0}
+.loginPanel p{margin:4px 0 30px;max-width:34ch}
+.loginPanel label,.accounts label{display:grid;gap:8px;font-size:14px;margin:18px 0}
+.loginPanel input,.accounts input,.accounts select{width:100%;font-size:16px;min-height:48px;padding:11px 14px;background:var(--tint);border:1px solid var(--edge);border-radius:11px;color:var(--fg)}
+.loginPanel .primary,.accounts .primary{width:100%;height:48px;font-size:16px;margin-top:8px}
+.loginPanel small{text-align:center}
+.authMessage,.accounts [role=alert]{color:var(--amber);font-size:14px;min-height:16px;margin:12px 0}
+.member{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--edge);gap:10px;overflow-wrap:anywhere}
+.member .outline{height:35px;padding-inline:13px;font-size:13px}
+.member small{margin-top:3px}
+.accounts select{appearance:auto}
+@keyframes enterForm{from{opacity:0;transform:translateY(12px)}}
+@keyframes focusChip{from{transform:scale(1.07);opacity:.35}}
+@media(max-width:780px){
+ main.signin{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+ .loginArt{padding:22px 7%;min-height:clamp(125px,23vh,240px)}
+ .loginArt:before{background-size:cover,100% auto;background-position:center,center 39%}
+ .loginArt .eyebrow,.loginArt h1{display:none}
+ .loginPanel{padding:22px 7% 34px}
+ .loginPanel h2{margin:10px 0 0}
+ .loginBrand{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){.loginPanel form,.loginArt:before{animation:none}}
+
+/* Phase 19 */
+.ax{display:grid;gap:20px;min-width:0}
+.ax section{min-width:0}
+.ax .axHero,.axHead,.axTabs{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ax .axHero{background:radial-gradient(ellipse at 95% 135%,#394a18,transparent 55%),#101110;color:#eee;padding:32px}
+.axHero small{letter-spacing:.13em;color:#c4fa51}
+.axHero h2{font:700 clamp(25px,3.6vw,52px)/1.15 Space,Inter,sans-serif;letter-spacing:-.055em;margin:12px 0;color:#c4fa51}
+.axHero span{color:white}
+.axDial{display:grid;place-items:center;width:110px;aspect-ratio:1;border-radius:50%;background:conic-gradient(#c4fa51 var(--fill),#363931 0)}
+.axDial b{display:grid;place-items:center;width:92px;aspect-ratio:1;border-radius:50%;background:#121410;font-size:21px}
+.axTabs{gap:2px;border:1px solid var(--edge);border-radius:30px;padding:4px}
+.axTabs button{font-size:13px;padding:9px 12px;border-radius:30px}
+.axTabs button[aria-pressed=true]{background:#c4fa51;color:#101210}
+.ax p{color:var(--muted);font-size:14px;margin:14px 0}
+.axBar{display:grid;align-items:center;grid-template-columns:200px 1fr 70px;gap:16px;padding:14px 0}
+.axBar small,.axGrid small{display:block;color:var(--soft);font-size:12px}
+.axBar strong{text-align:right}
+.axBar>div:nth-child(2){background:var(--idle);border-radius:10px;overflow:hidden}
+.axBar i{display:block;height:12px;border-radius:10px;transform-origin:left}
+.axGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(83px,1fr));gap:6px}
+.axGrid button{padding:10px 0;border-radius:9px;font-variant-numeric:tabular-nums;background:rgba(var(--heat),var(--int));border:1px solid var(--edge);transition:transform .18s}
+.axGrid button:hover,.axGrid button:focus-visible{outline:1px solid var(--fg);transform:translateY(-3px)}
+.axScroll{overflow:auto}
+.ax table tr{cursor:default}
+@media(prefers-reduced-motion:no-preference){.axBar i{animation:axGrow .55s ease-out}.axGrid button{animation:axFade .4s ease-out}}
+@keyframes axGrow{from{transform:scaleX(0)}}
+@keyframes axFade{from{opacity:.2}}
+@media(max-width:650px){.axBar{grid-template-columns:1fr auto;gap:6px}.axBar>div:nth-child(2){grid-row:2;grid-column:1/-1}.axTabs button{font-size:12px;padding:7px}.axGrid{grid-template-columns:repeat(3,1fr)}.ax .axHero{padding:20px}}
+@media print{
+ body:has(.ax){--bg:white;--fg:black;--muted:#444;--card:white;--soft:#222;--edge:#ddd;background:white;color:black;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .shell:has(.ax) :is(header,footer,.actions,.axTabs,.text),.axDial{display:none!important}
+ .shell:has(.ax) :is(.main,main,.card,.axScroll){overflow:visible!important;max-width:none!important;height:auto!important;margin:0!important}
+ .ax .card{break-inside:avoid;padding:12px!important;box-shadow:none}
+ .ax .axHero,.axHero :is(h2,span,small){background:white;color:black}
+ .axGrid{grid-template-columns:repeat(8,1fr)}
+ .axGrid button,.axBar{padding:4px;font-size:11px}
+ .ax table{min-width:0;width:100%}
+ .ax :is(td,th){white-space:normal;padding:4px;font-size:10px;overflow-wrap:anywhere}
+ .ax *{animation:none!important;opacity:1!important;transform:none!important}
+}

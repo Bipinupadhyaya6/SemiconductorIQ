@@ -1,0 +1,238 @@
+"""Local accounts and revocable sessions. Run python -m backend.access --help."""
+import argparse
+from contextlib import contextmanager
+from getpass import getpass
+from hashlib import pbkdf2_hmac, sha256
+from hmac import compare_digest
+import os
+from pathlib import Path
+import secrets
+import sqlite3
+import time
+from typing import Literal
+
+from fastapi import HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+PREFIX = "/api/v1/auth"
+COOKIE = "siq_session"
+TTL = 8 * 3600
+ROLES = ("admin", "backend", "data", "frontend")
+READ = {"/api/v1/" + p for p in (
+    "model/status", "team/status", "team/validation", "monitoring/validation",
+    "investigations", "explanations", "reviews", "auth/me")}
+SCORING = {"/api/v1/predict", "/api/v1/review/batch", "/api/v1/monitoring/batch"}
+
+
+class Login(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    username: str = Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,31}$")
+    password: SecretStr = Field(min_length=1, max_length=256)
+
+
+class Account(Login):
+    display: str = Field(min_length=1, max_length=24)
+    role: Literal["admin", "backend", "data", "frontend"]
+
+
+def location():
+    return Path(os.getenv("SECOM_REVIEW_DIR", Path.home() / ".semiconductoriq")) / "accounts.sqlite3"
+
+
+@contextmanager
+def connect(path):
+    con = sqlite3.connect(path, timeout=8)
+    con.row_factory = sqlite3.Row
+    try:
+        with con:
+            yield con
+    finally:
+        con.close()
+
+
+def init(path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with connect(path) as con:
+        con.executescript("""
+        CREATE TABLE IF NOT EXISTS accounts (
+            username TEXT PRIMARY KEY, display TEXT NOT NULL, role TEXT NOT NULL,
+            salt BLOB NOT NULL, digest BLOB NOT NULL, active INTEGER NOT NULL DEFAULT 1);
+        CREATE TABLE IF NOT EXISTS sessions (
+            id TEXT PRIMARY KEY, username TEXT NOT NULL, expires INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS failures (ip TEXT, stamp INTEGER);
+        CREATE INDEX IF NOT EXISTS recent_failures ON failures(ip,stamp);
+        """)
+
+
+def derive(password, salt):
+    return pbkdf2_hmac("sha256", password.encode(), salt, 600000)
+
+
+def create(path, account):
+    password = account.password.get_secret_value()
+    if len(password.strip()) < 15 or not account.display.strip() or not account.display.isprintable():
+        raise ValueError("Use a valid display name and at least 15 password characters.")
+    salt = secrets.token_bytes(16)
+    digest = derive(password, salt)
+    with connect(path) as con:
+        con.execute("INSERT INTO accounts(username,display,role,salt,digest) VALUES(?,?,?,?,?)",
+                    (account.username.lower(), account.display.strip(), account.role, salt, digest))
+
+
+def session_id(req):
+    return sha256(req.cookies.get(COOKIE, "").encode()).hexdigest()
+
+
+def identity(path, req):
+    with connect(path) as con:
+        user = con.execute("""SELECT a.username,a.display,a.role,s.expires FROM accounts a
+            JOIN sessions s ON s.username=a.username
+            WHERE s.id=? AND s.expires>? AND a.active=1""",
+            (session_id(req), int(time.time()))).fetchone()
+        return dict(user) if user else None
+
+
+def allowed(role, method, path):
+    if role == "admin":
+        return True
+    if method in ("GET", "HEAD"):
+        return (path in READ or path.startswith(("/api/v1/reviews/", "/api/v1/explanations/"))
+                or (role == "backend" and path in ("/docs", "/openapi.json", "/docs/oauth2-redirect")))
+    if method == "POST":
+        return path in (PREFIX + "/logout", "/api/v1/investigations") or (
+            path in SCORING and role in ("backend", "data"))
+    return method == "PUT" and path.startswith("/api/v1/reviews/") and role in ("backend", "data")
+
+
+def protect(app, path=None):
+    path = Path(path or location())
+    init(path)
+
+    @app.middleware("http")
+    async def gate(req: Request, call_next):
+        route = req.scope["path"]
+        method = req.method
+        public = (method in ("GET", "HEAD") and (route == "/health" or route == "/console"
+                  or route.startswith("/console/"))) or (method == "POST" and route == PREFIX + "/login")
+        if method not in ("GET", "HEAD", "OPTIONS"):
+            origin = req.headers.get("origin")
+            if (req.headers.get("x-siq-request") != "1" or
+                    (origin and origin != str(req.base_url).rstrip("/"))):
+                return JSONResponse({"detail":"Use the same-origin console."}, status_code=403)
+        if not public:
+            user = identity(path, req)
+            if not user:
+                return JSONResponse({"detail":"Sign in to continue."}, status_code=401)
+            if not allowed(user["role"], method, route):
+                return JSONResponse({"detail":"Permission denied."}, status_code=403)
+            req.state.account = user
+        response = await call_next(req)
+        if route.startswith(PREFIX) and response.status_code == 422:
+            response = JSONResponse({"detail":"Check account fields and password length."},status_code=422)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+
+    @app.post(PREFIX + "/login")
+    def login(req: Request, form: Login, response: Response):
+        now = int(time.time())
+        ip = req.client.host if req.client else "local"
+        username = form.username.lower()
+        with connect(path) as con:
+            con.execute("DELETE FROM failures WHERE stamp<=?", (now-300,))
+            con.execute("DELETE FROM sessions WHERE expires<=?", (now,))
+            if con.execute("SELECT count(*) FROM failures WHERE ip=?", (ip,)).fetchone()[0] >= 10:
+                raise HTTPException(429, "Too many attempts. Wait five minutes.")
+            reserve = con.execute("INSERT INTO failures VALUES(?,?)", (ip,now)).lastrowid
+            row = con.execute("SELECT * FROM accounts WHERE username=?", (username,)).fetchone()
+        digest = derive(form.password.get_secret_value(), row["salt"] if row else bytes(16))
+        if not row or not compare_digest(row["digest"], digest) or not row["active"]:
+            raise HTTPException(401, "Invalid username or password.")
+        token = secrets.token_urlsafe(32)
+        with connect(path) as con:
+            con.execute("DELETE FROM failures WHERE rowid=? AND ip=?", (reserve,ip))
+            con.execute("DELETE FROM sessions WHERE id=?", (session_id(req),))
+            inserted = con.execute("""INSERT INTO sessions SELECT ?,username,? FROM accounts
+                WHERE username=? AND active=1 AND digest=?""",
+                (sha256(token.encode()).hexdigest(),now+TTL,username,digest))
+            if not inserted.rowcount:
+                raise HTTPException(401, "Account changed. Sign in again.")
+        response.set_cookie(COOKIE, token, max_age=TTL, httponly=True, samesite="strict",
+                            secure=req.url.scheme=="https", path="/")
+        return {"username":username,"display":row["display"],"role":row["role"],"expires":now+TTL}
+
+    @app.get(PREFIX + "/me")
+    def me(req: Request):
+        return req.state.account
+
+    @app.post(PREFIX + "/logout")
+    def logout(req: Request, response: Response):
+        with connect(path) as con:
+            con.execute("DELETE FROM sessions WHERE id=?", (session_id(req),))
+        response.delete_cookie(COOKIE, path="/", httponly=True, samesite="strict")
+        return {"signed_out":True}
+
+    @app.get(PREFIX + "/users")
+    def users():
+        with connect(path) as con:
+            return [dict(r) for r in con.execute(
+                "SELECT username,display,role,active FROM accounts ORDER BY username")]
+
+    @app.post(PREFIX + "/users",status_code=201)
+    def add(form: Account):
+        try:
+            create(path,form)
+        except sqlite3.IntegrityError:
+            raise HTTPException(409,"Username already exists.")
+        except ValueError as exc:
+            raise HTTPException(422,str(exc))
+        return {"created":form.username.lower()}
+
+    @app.post(PREFIX + "/users/{username}/toggle")
+    def toggle(username: str, req: Request):
+        if username == req.state.account["username"]:
+            raise HTTPException(409,"You cannot disable your own account.")
+        with connect(path) as con:
+            if not con.execute("UPDATE accounts SET active=1-active WHERE username=?", (username,)).rowcount:
+                raise HTTPException(404, "Unknown account.")
+            con.execute("DELETE FROM sessions WHERE username=?", (username,))
+        return {"updated":username}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("action", choices=["create","reset"])
+    parser.add_argument("username")
+    parser.add_argument("--role", choices=ROLES,default="frontend")
+    parser.add_argument("--display")
+    args = parser.parse_args()
+    path = location()
+    init(path)
+    secret = getpass("Password (15 or more characters): ")
+    if len(secret.strip()) < 15 or len(secret)>256 or secret != getpass("Confirm password: "):
+        raise SystemExit("Password length or confirmation invalid.")
+    if args.action=="create":
+        try:
+            create(path,Account(username=args.username,display=args.display or args.username,
+                                role=args.role,password=secret))
+        except sqlite3.IntegrityError:
+            raise SystemExit("Account exists. Use reset to change the password.")
+        except ValueError:
+            raise SystemExit("Check the username and display name.")
+    else:
+        salt = secrets.token_bytes(16)
+        with connect(path) as con:
+            if not con.execute("UPDATE accounts SET salt=?,digest=? WHERE username=?",
+                               (salt,derive(secret,salt),args.username.lower())).rowcount:
+                raise SystemExit("Unknown account.")
+            con.execute("DELETE FROM sessions WHERE username=?",(args.username.lower(),))
+    print("Account saved.",args.username.lower())
+
+
+if __name__=="__main__":
+    main()

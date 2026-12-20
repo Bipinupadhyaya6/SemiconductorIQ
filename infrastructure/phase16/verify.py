@@ -8,7 +8,8 @@ from urllib.request import build_opener, ProxyHandler, Request
 HERE = Path(__file__).resolve().parent
 LOCAL = HERE.parents[1] / "machine_learning/secom_api/local"
 BASE = "http://127.0.0.1:8016"
-CLIENT = build_opener(ProxyHandler({}))
+from urllib.request import HTTPCookieProcessor
+CLIENT = build_opener(ProxyHandler({}), HTTPCookieProcessor())
 
 
 def require(ok, message):
@@ -18,7 +19,7 @@ def require(ok, message):
 
 def call(path, body=None, expected=200):
     content = None if body is None else json.dumps(body, allow_nan=False).encode()
-    req = Request(BASE + path, data=content, headers={"Content-Type": "application/json"})
+    req = Request(BASE + path, data=content, headers={"X-SIQ-Request":"1", "Content-Type": "application/json"})
     try:
         with CLIENT.open(req, timeout=25) as response:
             require(response.status == expected, f"Unexpected response at {path}")
@@ -49,6 +50,15 @@ def validate(batch, monitor, index, strict=True):
 
 
 def verify(strict=True):
+    from getpass import getpass
+    call("/api/v1/auth/login", {"username": input("Admin username: "), "password": getpass("Password: ")})
+    try:
+        verify_authenticated(strict)
+    finally:
+        call("/api/v1/auth/logout", {})
+
+
+def verify_authenticated(strict=True):
     for path in ("", "client.js", "console.js", "style.css", "processor.webp"):
         require(len(call("/console/" + path)) > 100, "Empty asset " + path)
     call("/health")
