@@ -1,0 +1,550 @@
+{
+  "phase": 6,
+  "scope": "Exploratory validation only. Model explanations are not causal findings.",
+  "software": {
+    "python": "3.15.2",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "sklearn": "1.10.0"
+  },
+  "input_hashes": {
+    "secom.data": "20f0e7ee434f7dcbae0eea9ffff009a2b57f42d6b0dc9a5bd4f00782c0a3374c",
+    "secom_labels.data": "126884cf453705c9e61a903fe906f0665a3b45ce3639e621edc5c93c89627e03"
+  },
+  "sensor_order": "3dcb6b125640bbf2f556e45ab5b800e65606a42b84adbc5598c8efd09609e4bc",
+  "method": "Paired permutation SHAP on transformed model inputs",
+  "training_background_size": 32,
+  "seed": 42,
+  "validation_rows": 235,
+  "eligible_sensors": 444,
+  "classifier_inputs": [
+    "sensor_059",
+    "sensor_247",
+    "sensor_519",
+    "sensor_065",
+    "sensor_385",
+    "sensor_033",
+    "sensor_064",
+    "sensor_377",
+    "sensor_041",
+    "sensor_475",
+    "sensor_203",
+    "sensor_112",
+    "sensor_055",
+    "sensor_346",
+    "sensor_288",
+    "sensor_468",
+    "sensor_103",
+    "sensor_339",
+    "sensor_477",
+    "sensor_205",
+    "sensor_073",
+    "sensor_021",
+    "sensor_153",
+    "sensor_000",
+    "sensor_129",
+    "sensor_341",
+    "sensor_426",
+    "sensor_072",
+    "sensor_282",
+    "sensor_345",
+    "sensor_028",
+    "sensor_541",
+    "sensor_290",
+    "sensor_079",
+    "sensor_210",
+    "sensor_434",
+    "sensor_563",
+    "sensor_163",
+    "sensor_587",
+    "sensor_155",
+    "missing_fraction",
+    "mean_abs_z",
+    "max_abs_z",
+    "fraction_abs_z_gt_3"
+  ],
+  "review_budget_per_model": 23,
+  "unique_reviews": 40,
+  "failures": {
+    "shared": 1,
+    "isolation_only": 2,
+    "classifier_only": 1,
+    "missed_by_both": 13
+  },
+  "max_reconstruction_error": {
+    "classifier": 5.551115123125783e-17,
+    "anomaly": 0.0
+  },
+  "classifier_mean_absolute_contribution": {
+    "sensor_059": 0.016542638474986403,
+    "sensor_021": 0.004607533640555749,
+    "sensor_033": 0.004473709841738207,
+    "sensor_000": 0.004339421865769346,
+    "sensor_163": 0.0041273586897047085,
+    "sensor_377": 0.0035422237565445863,
+    "sensor_341": 0.003240297333725546,
+    "sensor_065": 0.0029707559738453067,
+    "sensor_541": 0.0029131715002876347,
+    "max_abs_z": 0.002843705580783408,
+    "sensor_563": 0.002798476892304917,
+    "sensor_587": 0.002548237680921005,
+    "sensor_475": 0.0024303241166204327,
+    "sensor_129": 0.002375762720812251,
+    "sensor_247": 0.002000762015692542,
+    "sensor_028": 0.001902761005119291,
+    "mean_abs_z": 0.0018333634652108514,
+    "sensor_519": 0.0017712114107391297,
+    "sensor_153": 0.0014924162121695086,
+    "sensor_041": 0.001423667928466064,
+    "sensor_468": 0.0014170733340123111,
+    "sensor_210": 0.001168493087643033,
+    "sensor_282": 0.001140804959504164,
+    "sensor_426": 0.0010954501409421082,
+    "sensor_434": 0.0010468142930836984,
+    "sensor_155": 0.0010199863231567501,
+    "sensor_203": 0.0009815474127981222,
+    "sensor_290": 0.0009571845567806078,
+    "sensor_205": 0.0008132356569228874,
+    "sensor_477": 0.0007342497543852513,
+    "sensor_103": 0.0006561855134926491,
+    "sensor_064": 0.00045284696633369765,
+    "sensor_385": 0.0003612902857747236,
+    "sensor_072": 0.00032355214365137607,
+    "sensor_339": 0.00032219374548164443,
+    "missing_fraction": 0.00021981230723081086,
+    "sensor_112": 0.0001981204032930087,
+    "sensor_079": 0.00019189830468203272,
+    "sensor_345": 0.0001514554505304537,
+    "sensor_346": 0.00013117767885045855,
+    "sensor_288": 0.00011464926112720198,
+    "sensor_055": 0.00010947313572311905,
+    "sensor_073": 8.143202042972328e-05,
+    "fraction_abs_z_gt_3": 5.020975811596612e-05
+  },
+  "cases": [
+    {
+      "Record": "secom-001145",
+      "Reviewed by": "Isolation only",
+      "Isolation rank": 9,
+      "Classifier rank": 219,
+      "Anomaly score": 0.4419182110487657,
+      "Classifier score": 0.007602956100255228,
+      "Classifier": {
+        "background_score": 0.02989071044845603,
+        "score": 0.007602956100255228,
+        "top_inputs": [
+          {
+            "input": "sensor_059",
+            "model_value": -0.9117958882494034,
+            "was_imputed": false,
+            "contribution": -0.02104265323061539,
+            "mc_se": 0.004102063969364307
+          },
+          {
+            "input": "sensor_341",
+            "model_value": -0.28407524378673915,
+            "was_imputed": false,
+            "contribution": -0.007126436191134677,
+            "mc_se": 0.002014408213037123
+          },
+          {
+            "input": "sensor_021",
+            "model_value": 0.4673218138376726,
+            "was_imputed": false,
+            "contribution": 0.0059556241612054,
+            "mc_se": 0.001829108139773184
+          },
+          {
+            "input": "sensor_065",
+            "model_value": 0.9263671210545631,
+            "was_imputed": false,
+            "contribution": 0.005330544649732527,
+            "mc_se": 0.0013090439512596253
+          },
+          {
+            "input": "sensor_000",
+            "model_value": -1.9706645888443157,
+            "was_imputed": false,
+            "contribution": 0.004660319059192171,
+            "mc_se": 0.0009752772627357341
+          },
+          {
+            "input": "sensor_563",
+            "model_value": 2.3177819957921506,
+            "was_imputed": false,
+            "contribution": -0.003951881503575883,
+            "mc_se": 0.000895063970533265
+          }
+        ],
+        "remaining_contribution": -0.006113271293004954
+      },
+      "Isolation Forest": {
+        "background_score": 0.4061471167408466,
+        "score": 0.4419182110487657,
+        "top_inputs": [
+          {
+            "input": "sensor_216",
+            "model_value": 0.2098,
+            "was_imputed": false,
+            "contribution": 0.00275747030170179,
+            "mc_se": 0.00014235423843750883
+          },
+          {
+            "input": "sensor_000",
+            "model_value": 2882.22,
+            "was_imputed": false,
+            "contribution": 0.0024919417757908006,
+            "mc_se": 6.59323765480374e-05
+          },
+          {
+            "input": "sensor_363",
+            "model_value": 1072.2031,
+            "was_imputed": false,
+            "contribution": 0.0024719755074719026,
+            "mc_se": 0.00012291403979489428
+          },
+          {
+            "input": "sensor_139",
+            "model_value": 1371.4971,
+            "was_imputed": false,
+            "contribution": 0.002416583598025164,
+            "mc_se": 0.0001541201688090236
+          },
+          {
+            "input": "sensor_003",
+            "model_value": 2347.9092,
+            "was_imputed": false,
+            "contribution": 0.0021292565273397773,
+            "mc_se": 0.0001002394697420485
+          },
+          {
+            "input": "sensor_250",
+            "model_value": 346.7927,
+            "was_imputed": false,
+            "contribution": 0.0020885404652597568,
+            "mc_se": 0.00010723163477768528
+          }
+        ],
+        "remaining_contribution": 0.021415326132329934
+      }
+    },
+    {
+      "Record": "secom-001152",
+      "Reviewed by": "Isolation only",
+      "Isolation rank": 17,
+      "Classifier rank": 69,
+      "Anomaly score": 0.4307635224525092,
+      "Classifier score": 0.0219116642859268,
+      "Classifier": {
+        "background_score": 0.02989071044845603,
+        "score": 0.0219116642859268,
+        "top_inputs": [
+          {
+            "input": "sensor_059",
+            "model_value": -0.493033637140817,
+            "was_imputed": false,
+            "contribution": -0.02809114036604021,
+            "mc_se": 0.005538935496588601
+          },
+          {
+            "input": "sensor_541",
+            "model_value": 1.7207772568293944,
+            "was_imputed": false,
+            "contribution": 0.010908904168333646,
+            "mc_se": 0.0018726600651863415
+          },
+          {
+            "input": "sensor_341",
+            "model_value": -0.4100229170807796,
+            "was_imputed": false,
+            "contribution": -0.009928399047459222,
+            "mc_se": 0.002335586031592286
+          },
+          {
+            "input": "max_abs_z",
+            "model_value": 10.062054940209745,
+            "was_imputed": null,
+            "contribution": 0.00917571282120398,
+            "mc_se": 0.002178171747921031
+          },
+          {
+            "input": "sensor_000",
+            "model_value": -0.7008629267610317,
+            "was_imputed": false,
+            "contribution": 0.006715756015222611,
+            "mc_se": 0.0021139079309572023
+          },
+          {
+            "input": "sensor_129",
+            "model_value": -1.8917633145718449,
+            "was_imputed": false,
+            "contribution": -0.0052482272697503,
+            "mc_se": 0.0007378354601384759
+          }
+        ],
+        "remaining_contribution": 0.008488347515960249
+      },
+      "Isolation Forest": {
+        "background_score": 0.4061471167408466,
+        "score": 0.4307635224525092,
+        "top_inputs": [
+          {
+            "input": "sensor_417",
+            "model_value": 30.1085,
+            "was_imputed": false,
+            "contribution": 0.003277247884818631,
+            "mc_se": 9.901278305642617e-05
+          },
+          {
+            "input": "sensor_135",
+            "model_value": 634.0,
+            "was_imputed": false,
+            "contribution": 0.0032766068631474967,
+            "mc_se": 9.963854724759305e-05
+          },
+          {
+            "input": "sensor_139",
+            "model_value": 1275.644,
+            "was_imputed": false,
+            "contribution": 0.0030938012739977743,
+            "mc_se": 0.00018482010159220677
+          },
+          {
+            "input": "sensor_408",
+            "model_value": 28.7326,
+            "was_imputed": false,
+            "contribution": 0.002681142573666525,
+            "mc_se": 0.00011318001527377279
+          },
+          {
+            "input": "sensor_274",
+            "model_value": 402.7377,
+            "was_imputed": false,
+            "contribution": 0.0026279110756831673,
+            "mc_se": 0.00016598587819863572
+          },
+          {
+            "input": "sensor_468",
+            "model_value": 968.5841,
+            "was_imputed": false,
+            "contribution": 0.002600599933065567,
+            "mc_se": 7.670268918504101e-05
+          }
+        ],
+        "remaining_contribution": 0.007059096107283447
+      }
+    },
+    {
+      "Record": "secom-001242",
+      "Reviewed by": "Classifier only",
+      "Isolation rank": 214,
+      "Classifier rank": 15,
+      "Anomaly score": 0.39453413597445997,
+      "Classifier score": 0.05248957818693343,
+      "Classifier": {
+        "background_score": 0.02989071044845603,
+        "score": 0.05248957818693343,
+        "top_inputs": [
+          {
+            "input": "sensor_000",
+            "model_value": -2.131841664860154,
+            "was_imputed": false,
+            "contribution": 0.01049878866817541,
+            "mc_se": 0.001492225916970101
+          },
+          {
+            "input": "sensor_033",
+            "model_value": 0.253265257332717,
+            "was_imputed": false,
+            "contribution": 0.008276432852356446,
+            "mc_se": 0.0017169481277087787
+          },
+          {
+            "input": "sensor_028",
+            "model_value": 0.5732596986344007,
+            "was_imputed": false,
+            "contribution": 0.006480429623605383,
+            "mc_se": 0.0012278353047605031
+          },
+          {
+            "input": "sensor_163",
+            "model_value": -0.6094973536785125,
+            "was_imputed": false,
+            "contribution": -0.005029057534794121,
+            "mc_se": 0.0013092531382010606
+          },
+          {
+            "input": "sensor_153",
+            "model_value": -0.08726237082669352,
+            "was_imputed": false,
+            "contribution": -0.004863300412297385,
+            "mc_se": 0.0016766148324038437
+          },
+          {
+            "input": "mean_abs_z",
+            "model_value": 0.5846267264033326,
+            "was_imputed": null,
+            "contribution": -0.004039293106243475,
+            "mc_se": 0.0010589787038883956
+          }
+        ],
+        "remaining_contribution": 0.011274867647675145
+      },
+      "Isolation Forest": {
+        "background_score": 0.4061471167408466,
+        "score": 0.39453413597445997,
+        "top_inputs": [
+          {
+            "input": "sensor_000",
+            "model_value": 2871.62,
+            "was_imputed": false,
+            "contribution": 0.0020897847242227607,
+            "mc_se": 6.886055481067882e-05
+          },
+          {
+            "input": "sensor_319",
+            "model_value": 4.752,
+            "was_imputed": false,
+            "contribution": 0.0015201195655944926,
+            "mc_se": 0.0001904027129502819
+          },
+          {
+            "input": "sensor_129",
+            "model_value": 0.9934,
+            "was_imputed": false,
+            "contribution": 0.0012102308490885595,
+            "mc_se": 6.750610230294972e-05
+          },
+          {
+            "input": "sensor_217",
+            "model_value": 0.1313,
+            "was_imputed": false,
+            "contribution": 0.0010766705271861238,
+            "mc_se": 7.024996975332845e-05
+          },
+          {
+            "input": "sensor_539",
+            "model_value": 5.2608,
+            "was_imputed": false,
+            "contribution": 0.001039263063666817,
+            "mc_se": 6.281902692480765e-05
+          },
+          {
+            "input": "sensor_405",
+            "model_value": 0.0414,
+            "was_imputed": false,
+            "contribution": 0.0008974962809520717,
+            "mc_se": 8.721783628772906e-05
+          }
+        ],
+        "remaining_contribution": -0.01944654577709746
+      }
+    },
+    {
+      "Record": "secom-001304",
+      "Reviewed by": "Both",
+      "Isolation rank": 12,
+      "Classifier rank": 8,
+      "Anomaly score": 0.43426895680761124,
+      "Classifier score": 0.08231289145589146,
+      "Classifier": {
+        "background_score": 0.02989071044845603,
+        "score": 0.08231289145589146,
+        "top_inputs": [
+          {
+            "input": "sensor_059",
+            "model_value": 0.33959756781839046,
+            "was_imputed": false,
+            "contribution": 0.037360011528896224,
+            "mc_se": 0.00552351069518027
+          },
+          {
+            "input": "sensor_021",
+            "model_value": 0.6068937147339009,
+            "was_imputed": false,
+            "contribution": 0.01978503683501384,
+            "mc_se": 0.0028114926323431384
+          },
+          {
+            "input": "sensor_541",
+            "model_value": 1.0624063267872097,
+            "was_imputed": false,
+            "contribution": 0.017911563950616494,
+            "mc_se": 0.0025561446320559317
+          },
+          {
+            "input": "sensor_341",
+            "model_value": -0.33131170217550443,
+            "was_imputed": false,
+            "contribution": -0.013081769860348064,
+            "mc_se": 0.001702500446283126
+          },
+          {
+            "input": "sensor_000",
+            "model_value": -2.483998370570232,
+            "was_imputed": false,
+            "contribution": 0.010435675647765968,
+            "mc_se": 0.0018072102362111954
+          },
+          {
+            "input": "sensor_163",
+            "model_value": -0.48185094773609594,
+            "was_imputed": false,
+            "contribution": -0.00612195627612301,
+            "mc_se": 0.0017149152731512128
+          }
+        ],
+        "remaining_contribution": -0.01386638081838601
+      },
+      "Isolation Forest": {
+        "background_score": 0.4061471167408466,
+        "score": 0.43426895680761124,
+        "top_inputs": [
+          {
+            "input": "sensor_473",
+            "model_value": 149.1411,
+            "was_imputed": false,
+            "contribution": 0.003884084537013263,
+            "mc_se": 7.819055641406576e-05
+          },
+          {
+            "input": "sensor_523",
+            "model_value": 4.0213,
+            "was_imputed": false,
+            "contribution": 0.003455993347310219,
+            "mc_se": 0.0001053298641811219
+          },
+          {
+            "input": "sensor_389",
+            "model_value": 0.0121,
+            "was_imputed": false,
+            "contribution": 0.0029634496434384396,
+            "mc_se": 9.922853831512157e-05
+          },
+          {
+            "input": "sensor_251",
+            "model_value": 0.039,
+            "was_imputed": false,
+            "contribution": 0.00294076176147525,
+            "mc_se": 7.80827652433776e-05
+          },
+          {
+            "input": "sensor_000",
+            "model_value": 2848.46,
+            "was_imputed": false,
+            "contribution": 0.002128752773973075,
+            "mc_se": 5.6329496220886154e-05
+          },
+          {
+            "input": "sensor_182",
+            "model_value": 20.15,
+            "was_imputed": false,
+            "contribution": 0.0020033117205932914,
+            "mc_se": 0.00011308101477588688
+          }
+        ],
+        "remaining_contribution": 0.010745486282961104
+      }
+    }
+  ]
+}
