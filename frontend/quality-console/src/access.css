@@ -71,3 +71,64 @@ main.signin{max-width:none;padding:0;display:grid;grid-template-columns:1.3fr 1f
  .ax :is(td,th){white-space:normal;padding:4px;font-size:10px;overflow-wrap:anywhere}
  .ax *{animation:none!important;opacity:1!important;transform:none!important}
 }
+
+#replay{display:grid;gap:18px;min-width:0}
+#replay section{min-width:0}
+#replay .rpTop{background:radial-gradient(ellipse at 95% 0%,#26310f,transparent 60%),#101110;color:white}
+.rpTop small{letter-spacing:.15em;color:#c4fa51}
+#replay h2{margin:6px 0}
+#replay p{color:var(--muted);font-size:14px;margin:12px 0}
+#replay .rpTop p,#rpCounts{color:#bebec0}
+#rpCounts{font-size:14px}
+#rpNotice{font-size:clamp(16px,2vw,24px);font-weight:600;margin:12px 0}
+#rpProgress{display:block;width:100%;height:7px;accent-color:#c4fa51;border:0;border-radius:9px;overflow:hidden}
+#rpProgress::-webkit-progress-bar{background:#333}
+#rpProgress::-webkit-progress-value{background:#c4fa51;transition:width .38s}
+.rpPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.rpPair svg{width:100%;display:block;overflow:visible}
+#replay form{display:flex;flex-wrap:wrap;align-items:end;gap:12px}
+#replay label{font-size:13px}
+#replay input,#replay select{display:block;background:var(--tint);border:1px solid var(--edge);border-radius:12px;color:var(--fg);padding:12px;font:inherit}
+#replay input{width:110px;margin-top:5px}
+#replay tr{cursor:default}
+#replay .Critical{color:#ff827b}
+#replay .Warning{color:#ffc274}
+#replay .Normal{color:#bbeb6b}
+:root[data-theme=light] #replay td.Critical{color:#ae2921}
+:root[data-theme=light] #replay td.Warning{color:#8a5000}
+:root[data-theme=light] #replay td.Normal{color:#446800}
+@media(max-width:760px){.rpPair{grid-template-columns:1fr}#replay .actions{flex-wrap:wrap}}
+@media(prefers-reduced-motion:no-preference){.rpPair rect:last-child{animation:rpReveal .48s ease-out;transform-box:fill-box;transform-origin:center}}
+@keyframes rpReveal{from{transform:scaleY(.04);opacity:.3}}
+
+/* Phase 21 */
+.askIQ{position:fixed;right:22px;bottom:20px;z-index:8;display:flex;align-items:center;gap:8px;padding:11px 19px;background:#c4fa51;color:#111;border:1px solid #dafe8e;border-radius:50px;font-weight:700;box-shadow:0 6px 28px #0005}
+.askIQ span{font-size:21px}
+.askIQ:hover{background:#d6ff83}
+main:has(.askIQ){padding-bottom:90px}
+dialog:has(.iqChat){width:min(485px,96vw);margin:auto 16px 16px auto;padding:21px;max-height:94dvh;overflow:auto}
+.iqChat{display:flex;flex-direction:column;gap:15px}
+.iqLabel{color:var(--soft);font-size:13px;letter-spacing:.03em}
+.iqLog{height:min(420px,46dvh);overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:13px;padding:6px 6px 8px 0}
+.iqLog>div{font-size:15px;line-height:1.52;max-width:94%;border-radius:17px;padding:13px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.iqReply{background:var(--tint);border:1px solid var(--edge);align-self:flex-start;border-bottom-left-radius:3px!important}
+.iqMine{align-self:flex-end;background:#c4fa51;color:#101110;border-bottom-right-radius:3px!important}
+.iqReply button{display:block;font-size:13px;color:var(--a);padding-top:12px;text-align:left}
+.iqPrompts,.iqBottom,.iqCompose{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.iqPrompts button{border:1px solid var(--edge);border-radius:30px;padding:7px 10px;font-size:12px}
+.iqPrompts button:hover{background:var(--tint)}
+.iqCompose{border:1px solid var(--edge);padding:6px;border-radius:24px;background:var(--bg);flex-wrap:nowrap}
+.iqCompose:focus-within{border-color:var(--a)}
+.iqCompose input{min-width:0;flex:1;color:var(--fg);background:transparent;padding:8px;border:none;font-size:15px}
+.iqCompose .primary{padding:9px 14px;font-size:14px;min-height:38px}
+.iqBottom{justify-content:space-between;color:var(--muted);font-size:12px;margin-top:10px}
+.iqBottom input{accent-color:var(--lime)}
+.iqBottom button{font-size:12px}
+@media(max-width:540px){dialog:has(.iqChat){margin:auto auto 6px;padding:15px}.askIQ{right:12px;bottom:12px}}
+@media(prefers-reduced-motion:no-preference){
+ dialog[open]:has(.iqChat),.iqLog>div:last-child{animation:iqEnter .26s ease-out}
+ .iqLog .iqWait:last-child{animation:iqPulse .85s infinite alternate}
+}
+@keyframes iqEnter{from{opacity:0;transform:translateY(15px)}}
+@keyframes iqPulse{from{opacity:.4}to{opacity:1}}
+@media print{.askIQ,dialog:has(.iqChat){display:none!important}}

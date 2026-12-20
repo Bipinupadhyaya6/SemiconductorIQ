@@ -20,7 +20,7 @@ ML = Path("machine_learning/secom_api")
 LOCAL = ROOT / ML / "local"
 UI = Path("frontend/quality-console/src")
 ASSETS = ("400Regular.woff 700Bold.woff OFL.txt SpaceGrotesk-OFL.txt charts.js chip.svg client.js "
-          "console.js motion.js journal.js session.js analytics.js access.css icons.js index.html main.js processor.webp space-400Regular.woff "
+          "console.js motion.js journal.js session.js analytics.js replay.js assistant.js access.css icons.js index.html main.js processor.webp space-400Regular.woff "
           "space-700Bold.woff style.css").split()
 PACKAGES = {"numpy": "numpy", "sklearn": "scikit-learn", "pandas": "pandas", "joblib": "joblib"}
 PROJECT = "semiconductoriq-phase16"
