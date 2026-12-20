@@ -1,3 +1,8 @@
+import {adminPanel} from './admin.js'
+import {archive} from './history.js'
+import {upload} from './upload.js'
+import {chat} from './assistant.js'
+import {replay} from './replay.js'
 import {analysis,reportRows} from './analytics.js'
 import {access,team} from './session.js'
 import {readJournal, editor} from './journal.js'
@@ -5,7 +10,7 @@ import {motion} from './motion.js'
 import {icon as ic} from './icons.js'
 import {combine,group,names,fmt,lines,wafer} from './charts.js'
 const chip=new URL('./chip.svg',import.meta.url).href
-const pages={overview:'Overview',queue:'Review queue',cases:'Investigations',drift:'Sensor drift',analytics:'Analytics',models:'Model performance',data:'Dataset',guide:'Help & guide'}
+const pages={archive:'Batch history',upload:'Batch prediction',replay:'Alert center',overview:'Overview',queue:'Review queue',cases:'Investigations',drift:'Sensor drift',analytics:'Analytics',models:'Model performance',data:'Dataset',guide:'Help & guide'}
 const titles={...pages,overview:'Quality overview',cases:'Case investigations',data:'SECOM dataset'}
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const pct=(n,d)=>d?fmt(100*n/d,1)+'%':'—'
@@ -57,7 +62,7 @@ function workspace(root,api,user){
     <div class="intro">
       <div class="eyebrow"><i></i>SECOM <span>/</span> Historical validation</div>
       <h1>Quality<br>intelligence<em>.</em></h1>
-      <div class="actions">${btn('go:queue','Open review queue','queue','primary')}${btn('export','Export CSV','export','outline')}</div>
+      <div class="actions">${btn('go:queue','Open review queue','queue','primary')}${canScore()?btn('go:upload','Upload CSV'):btn('export','Export CSV','export','outline')}</div>
     </div>
     <div class="scope">${data.preview?btn('about','Preview data','','preview'):''}${btn('about','Sep 26 – Oct 5, 2008','calendar','period')}</div>
   </section>`
@@ -67,7 +72,10 @@ function workspace(root,api,user){
  }
  let metric='Recall',layer='Missing'
  const summary=()=>({q,m,d,journal,metric,layer,version:data.model.model_version,preview:data.preview})
+ const canScore=()=>user.canWrite&&!data.preview&&!data.model.reports_only
  const help={
+ upload:'New batch · Experimental scores for human review only',
+ replay:'Historical simulation · Sensor order, not elapsed time · Human review only',
  analytics:'Historical validation · Sep 26 – Oct 5, 2008 · Human review only',
  queue:'Search ranked records and track human reviews.',
  cases:'Explore the saved explanations for known failures selected by either model.',
@@ -77,9 +85,11 @@ function workspace(root,api,user){
  guide:'How to interpret the dashboard and work through a review.'}
  function heading(){
  if(page==='overview')return hero()
+ if(page==='archive')return '<div class="heading"><div><h1>Batch history</h1><div class="subtitle">Saved prediction shortlists · '+(user.role==='admin'?'All uploaders':'My uploads')+'</div></div>'+btn('go:upload','Upload CSV','','primary')+'</div>'
+ if(page==='upload')return '<div class="heading"><div><h1>Batch prediction</h1><div class="subtitle">'+help.upload+'</div></div>'+btn('go:archive','Batch history')+'</div>'
  return `<div class="heading"><div><h1>${titles[page]}</h1><div class="subtitle">${help[page]} ${data.preview?btn('about','Preview data','','preview'):''}</div></div>
  <div class="actions">
- ${page==='analytics'?btn('report','Export CSV','export')+btn('print','Print / PDF','','primary'):''}
+ ${page==='drift'?btn('go:replay','Alert center','bell','primary'):''}${page==='analytics'?btn('report','Export CSV','export')+btn('print','Print / PDF','','primary'):''}
  ${['overview','queue','drift'].includes(page)?btn('export','Export CSV','export','primary'):btn('refresh','Refresh','reset')}</div></div>`
  }
  function metrics(){
@@ -163,11 +173,22 @@ function workspace(root,api,user){
  ].map(([k,n,t])=>`<article>${ic(k,25)}<div><h3>${n}</h3><p>${t}</p>${btn('go:'+k,pages[k],'','text')}</div></article>`).join('')}</section>`
  }
  const animate = motion(root, ctrl.signal)
+ let conversation=[]
+ let detach
  function render(){
+ detach?.();detach=null
  document.documentElement.dataset.theme=dark?'dark':'light'
- if(loading||error){root.innerHTML=`<main class="loading"><section class="card padded"><img src="${chip}" width="42" alt=""><h2>${error?'Cannot load the review data':'Loading SemiconductorIQ…'}</h2>${error?`<p>${esc(error)}</p><p>Check the Phase 14 API and its saved reports.</p>${btn('refresh','Try again','reset','primary')}`:''}</section></main>`;animate();return}
- const body={overview:()=>metrics()+`<div class="visuals">${lines(choices(),hidden,limit)}${wafer(rows,q.records)}</div>`+queue(),queue,cases:investigations,drift,models,analytics:()=>analysis(summary()),data:dataset,guide}
- root.innerHTML=`<div class="shell ${mobile?'mobile':''}"><div class="main">${top()}<main>${heading()}${body[page]()}${footer()}</main></div></div><dialog id="dialog" aria-labelledby="dialogtitle"></dialog>`
+ if(page==='admin'&&user.role==='admin'){
+  root.innerHTML=`<div class="shell"><div class="main"><main><div class="heading"><div><h1>Admin control center</h1><div class="subtitle">SemiconductorIQ · Signed in as @${esc(user.username)}</div></div><div class="actions">${btn('exitadmin','Overview')}${btn('users','Team accounts','','primary')}${btn('logout','Sign out')}</div></div><section id="adminPanel"></section></main></div></div><dialog id="dialog" aria-labelledby="dialogtitle"></dialog>`
+  detach=adminPanel(by('adminPanel'),user)
+  return
+ }
+ if(loading||error){root.innerHTML=`<main class="loading"><section class="card padded"><img src="${chip}" width="42" alt=""><h2>${error?'Cannot load the review data':'Loading SemiconductorIQ…'}</h2>${error?`<p>${esc(error)}</p><p>Check the Phase 14 API and its saved reports.</p>${btn('refresh','Try again','reset','primary')}${user.role==='admin'?btn('admin','Admin control center'):''}`:''}</section></main>`;animate();return}
+ const body={archive:()=>'<section id="archive"></section>',upload:()=>'<section id="batchUpload"></section>',replay:()=>'<section id="replay"></section>',overview:()=>metrics()+`<div class="visuals">${lines(choices(),hidden,limit)}${wafer(rows,q.records)}</div>`+queue(),queue,cases:investigations,drift,models,analytics:()=>analysis(summary()),data:dataset,guide}
+ root.innerHTML=`<div class="shell ${mobile?'mobile':''}"><div class="main">${top()}<main>${heading()}${body[page]()}${footer()}${['upload','archive'].includes(page)?'':'<button class="askIQ" data-act="ask" aria-label="Ask IQ about validation"><span>✦</span> Ask IQ</button>'}</main></div></div><dialog id="dialog" aria-labelledby="dialogtitle"></dialog>`
+ if(page==='archive'&&canScore())detach=archive(by('archive'),download)
+ if(page==='upload'&&canScore())detach=upload(by('batchUpload'),download,data.model.model_version)
+ if(page==='replay')detach=replay(by('replay'),d.flagged,user.username,data.model.model_version,data.preview)
  animate(page, hidden + ":" + limit)
  }
 
@@ -190,18 +211,18 @@ function workspace(root,api,user){
  show('Search console',`<label class="field">${ic('search')}<input type="search" id="term" placeholder="Search records, sensors or pages" aria-label="Search console"></label><div id="results">${results('')}</div>`)
  by('term').focus()
  }
- if(action==='profile')show('Workspace',`<div class="person"><span class="avatar">${esc(user.initials)}</span><span>${esc(user.display)} · ${esc(user.roleLabel)}</span></div>${facts([['Model',data.model.model_version],['Source',data.preview?'Preview data':'Phase 14 API'],[journal?'Reviewed on this server':'Reviewed on this device',seen.size+' of '+rows.length]])}<div class="actions">${user.role==='admin'?btn('users','Team accounts'):''}${btn('logout','Sign out','','primary')}${btn('go:data','Dataset','data')}${btn('go:guide','Help & guide','guide')}${btn('alerts','Notifications','bell')}${btn('theme',dark?'Light mode':'Dark mode',dark?'sun':'moon')}</div>`)
- if(action==='alerts')show('Notifications',`<h3>Sensor drift</h3><p>${d.distinct_flagged} sensors crossed at least one monitoring threshold.</p>${btn('go:drift','Inspect sensors','drift')}<h3>Review coverage</h3><p>Both models missed ${m.missed_by_both} of ${m.failures} historical failures. Human inspection remains important.</p>${btn('go:models','Compare performance','models')}`)
+ if(action==='profile')show('Workspace',`<div class="person"><span class="avatar">${esc(user.initials)}</span><span>${esc(user.display)} · ${esc(user.roleLabel)}</span></div>${facts([['Model',data.model.model_version],['Source',data.preview?'Preview data':'Phase 14 API'],[journal?'Reviewed on this server':'Reviewed on this device',seen.size+' of '+rows.length]])}<div class="actions">${user.role==='admin'?btn('admin','Admin control center','','primary')+btn('users','Team accounts'):''}${btn('logout','Sign out','','primary')}${btn('go:data','Dataset','data')}${btn('go:guide','Help & guide','guide')}${btn('alerts','Notifications','bell')}${btn('theme',dark?'Light mode':'Dark mode',dark?'sun':'moon')}</div>`)
+ if(action==='alerts')show('Notifications',`${btn('go:replay','Open alert center','bell','primary')}<h3>Sensor drift</h3><p>${d.distinct_flagged} sensors crossed at least one monitoring threshold.</p>${btn('go:drift','Inspect sensors','drift')}<h3>Review coverage</h3><p>Both models missed ${m.missed_by_both} of ${m.failures} historical failures. Human inspection remains important.</p>${btn('go:models','Compare performance','models')}`)
  if(action==='about')show('Historical validation',`<p>Sep 26 – Oct 5, 2008 · ${q.records} records</p><p>${data.preview?'This interactive preview uses reported totals with illustrative scores, rows, sensor details and case effects. It has no connection to your local API.':'The shared backend provides a single historical validation period.'}</p>${btn('go:data','View dataset','data')}`)
  if(action==='sensor'){
  const s=d.flagged.find(r=>r.sensor===id)
- show(id,facts([['Median shift',signed(s.shift_iqr)+' IQR'],['Missing rate change',signed(s.missing_change_pp)+' pp'],['Median alert',s.shift_flag?'Yes':'No'],['Missing rate alert',s.missing_flag?'Yes':'No']])+`<p>Compare collection logs and measurement units across the two periods. Drift alone cannot confirm a defect.</p>${btn('go:drift','All sensor alerts','drift')}`)
+ show(id,facts([['Median shift',signed(s.shift_iqr)+' IQR'],['Missing rate change',signed(s.missing_change_pp)+' pp'],['Median alert',s.shift_flag?'Yes':'No'],['Missing rate alert',s.missing_flag?'Yes':'No']])+`<p>Compare collection logs and measurement units across the two periods. Drift alone cannot confirm a defect.</p>${btn('ask:'+id,'Ask IQ','','primary')} ${btn('go:drift','All sensor alerts','drift')}`)
  }
  if(action==='record'){
  const r=find(id),has=data.cases.some(k=>k.record_id===id)
  show(id,badge(group(r))+facts([['Classifier score',fmt(r.failure_score)],['Classifier review rank',r.cRank||'Outside list'],['Isolation Forest score',fmt(r.anomaly_score)],['Isolation review rank',r.iRank||'Outside list'],['Missing sensors',r.missing_sensors]])+
  `<p>${has?'This known validation failure has saved investigation evidence.':'No saved explanation for this record. A flag alone does not establish failure.'}</p>
- <div class="actions">${has?btn('case:'+id,'Investigate','cases'):''}${journal?btn('journal:'+id,user.canWrite?'Review & history':'View history','check','primary'):btn('mark:'+id,seen.has(id)?'Mark pending':'Mark reviewed','check','primary')}</div><small>${journal?'Reviews are saved on this server.':'Review status is local to this browser.'}</small>`)
+ <div class="actions">${has?btn('ask:'+id,'Ask IQ')+btn('case:'+id,'Investigate','cases'):''}${journal?btn('journal:'+id,user.canWrite?'Review & history':'View history','check','primary'):btn('mark:'+id,seen.has(id)?'Mark pending':'Mark reviewed','check','primary')}</div><small>${journal?'Reviews are saved on this server.':'Review status is local to this browser.'}</small>`)
  }
  }
  async function investigate(id,ai=false){
@@ -235,6 +256,10 @@ function workspace(root,api,user){
  }
  function act(a){
  const [action,id]=a.split(':')
+ if(action==='ask'){
+   show('Ask IQ','')
+   return chat(by('dialog'),{data,api,signal:ctrl.signal,history:conversation,initial:id})
+ }
  if(action==='logout')return user.logout()
  if(action==='users'&&user.role==='admin'){show('Team accounts','');return team(by('dialog'),user)}
  if(['search','profile','about','alerts','sensor','record'].includes(action)){if(mobile){mobile=false;render()}return modal(action,id)}
@@ -244,6 +269,8 @@ function workspace(root,api,user){
  }
  if(by('dialog')?.open)by('dialog').close()
  switch(action){
+ case 'admin':if(user.role==='admin'){mobile=false;caseVersion++;page='admin';render();window.scrollTo(0,0)}return
+ case 'exitadmin':page='overview';return load()
  case 'measure':metric=id;break
  case 'layer':layer=id;break
  case 'print':return window.print()
@@ -296,14 +323,14 @@ function workspace(root,api,user){
  on(root,'pointerout',e=>{if(e.target.closest('#plot')&&!by('plot').contains(e.relatedTarget))hideTip()})
  on(root,'focusout',hideTip)
  on(document,'keydown',e=>{
- if(error||loading)return
+ if(error||loading||page==='admin')return
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();modal('search')}
  if(e.key==='Escape'&&mobile&&!by('dialog').open){mobile=false;render()}
  if(e.target.id==='term'&&e.key==='Enter')by('results').querySelector('button')?.click()
  if(e.target.id==='plot'&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();tooltip(pos+(e.key==='ArrowLeft'?-1:1))}
  })
  async function load(){
- const token=++version;caseVersion++;loading=true;error='';render()
+ conversation=[];const token=++version;caseVersion++;loading=true;error='';render()
  try{
  const result=await api.load(ctrl.signal)
  if(ctrl.signal.aborted||token!==version)return
@@ -322,5 +349,5 @@ function workspace(root,api,user){
  }catch(e){if(!ctrl.signal.aborted&&token===version){loading=false;error=e.message||'Connection failed';render()}}
  }
  load()
- return ()=>{ctrl.abort();root.replaceChildren()}
+ return ()=>{detach?.();ctrl.abort();root.replaceChildren()}
 }

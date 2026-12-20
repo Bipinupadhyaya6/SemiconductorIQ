@@ -11,7 +11,9 @@ import sqlite3
 import time
 from typing import Literal
 
-from fastapi import HTTPException, Request, Response
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
+from fastapi import Query, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -56,6 +58,9 @@ def init(path):
     path.parent.mkdir(parents=True, exist_ok=True)
     with connect(path) as con:
         con.executescript("""
+        CREATE TABLE IF NOT EXISTS audit (
+            id INTEGER PRIMARY KEY, stamp TEXT NOT NULL, actor TEXT NOT NULL,
+            event TEXT NOT NULL, target TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS accounts (
             username TEXT PRIMARY KEY, display TEXT NOT NULL, role TEXT NOT NULL,
             salt BLOB NOT NULL, digest BLOB NOT NULL, active INTEGER NOT NULL DEFAULT 1);
@@ -70,13 +75,33 @@ def derive(password, salt):
     return pbkdf2_hmac("sha256", password.encode(), salt, 600000)
 
 
-def create(path, account):
+class RoleUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    previous: Literal["admin","backend","data","frontend"]
+    role: Literal["admin","backend","data","frontend"]
+
+
+def log_event(con,actor,event,target=""):
+    con.execute("INSERT INTO audit(stamp,actor,event,target) VALUES(?,?,?,?)",
+                (datetime.now(timezone.utc).isoformat(), actor,event,target))
+
+
+def require_admin(con,actor):
+    con.execute("BEGIN IMMEDIATE")
+    if not con.execute("SELECT 1 FROM accounts WHERE username=? AND role='admin' AND active=1",(actor,)).fetchone():
+        raise HTTPException(403,"Administrator required.")
+
+
+def create(path, account, actor=None):
     password = account.password.get_secret_value()
     if len(password.strip()) < 15 or not account.display.strip() or not account.display.isprintable():
         raise ValueError("Use a valid display name and at least 15 password characters.")
     salt = secrets.token_bytes(16)
     digest = derive(password, salt)
     with connect(path) as con:
+        if actor is not None:
+            require_admin(con,actor)
+        log_event(con,actor or "[local CLI]","Account created",account.username.lower()+" · "+account.role)
         con.execute("INSERT INTO accounts(username,display,role,salt,digest) VALUES(?,?,?,?,?)",
                     (account.username.lower(), account.display.strip(), account.role, salt, digest))
 
@@ -97,6 +122,8 @@ def identity(path, req):
 def allowed(role, method, path):
     if role == "admin":
         return True
+    if path == "/api/v1/batches" or path.startswith("/api/v1/batches/"):
+        return role in ("backend", "data") and method in ("GET", "POST")
     if method in ("GET", "HEAD"):
         return (path in READ or path.startswith(("/api/v1/reviews/", "/api/v1/explanations/"))
                 or (role == "backend" and path in ("/docs", "/openapi.json", "/docs/oauth2-redirect")))
@@ -107,7 +134,7 @@ def allowed(role, method, path):
 
 
 def protect(app, path=None):
-    path = Path(path or location())
+    path = Path(path or location()).resolve()
     init(path)
 
     @app.middleware("http")
@@ -138,6 +165,60 @@ def protect(app, path=None):
 
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 
+    @app.get("/api/v1/admin/summary")
+    def summary(req: Request, offset: int = Query(0, ge=0, le=10000000)):
+        if req.state.account["role"] != "admin":
+            raise HTTPException(403,"Administrator required.")
+        now = datetime.now(timezone.utc)
+        first = (now.date()-timedelta(days=6)).isoformat()
+        with connect(path) as con:
+            events = [dict(r) for r in con.execute(
+                "SELECT * FROM audit ORDER BY id DESC LIMIT 26 OFFSET ?", (offset,))]
+            sessions = con.execute("SELECT COUNT(*) FROM sessions WHERE expires>?",(int(now.timestamp()),)).fetchone()[0]
+            accounts = [dict(r) for r in con.execute(
+                "SELECT username,display,role,active FROM accounts ORDER BY username")]
+        sizes, errors = {}, []
+        totals, days = None, []
+        for name in ("accounts","predictions","reviews"):
+            db = path if name=="accounts" else path.with_name(name+".sqlite3")
+            try:
+                sizes[name] = sum(p.stat().st_size for p in (db,Path(str(db)+"-wal"),Path(str(db)+"-shm")) if p.exists())
+                if name!="predictions" or not db.exists():
+                    continue
+                with closing(sqlite3.connect(db.as_uri()+"?mode=ro",uri=True)) as con:
+                    con.row_factory = sqlite3.Row
+                    con.execute("BEGIN")
+                    totals = dict(con.execute("""SELECT COUNT(*) batches, COALESCE(SUM(records),0) records,
+                        COALESCE(SUM(selected),0) selected, COALESCE(SUM(shared),0) shared FROM batches""").fetchone())
+                    days = [dict(r) for r in con.execute("""SELECT substr(created,1,10) day,
+                        SUM(records) records, COUNT(*) batches FROM batches WHERE created>=?
+                        GROUP BY substr(created,1,10) ORDER BY day""",(first,))]
+            except (OSError,sqlite3.Error):
+                errors.append(name)
+                if name=="predictions":
+                    totals = None
+        return dict(as_of=now.isoformat(),accounts=accounts,sessions=sessions,events=events[:25],
+                    more=len(events)>25,storage=sizes,errors=errors,totals=totals,days=days)
+
+    @app.post("/api/v1/admin/role/{username}")
+    def role(username: str, form: RoleUpdate, req: Request):
+        actor = req.state.account["username"]
+        if username==actor:
+            raise HTTPException(409,"You cannot change your own role.")
+        with connect(path) as con:
+            require_admin(con,actor)
+            row=con.execute("SELECT role FROM accounts WHERE username=?",(username,)).fetchone()
+            if not row:
+                raise HTTPException(404,"Unknown account.")
+            if row["role"]!=form.previous:
+                raise HTTPException(409,"Role changed. Refresh and try again.")
+            if row["role"]!=form.role:
+                con.execute("UPDATE accounts SET role=? WHERE username=?",(form.role,username))
+                con.execute("DELETE FROM sessions WHERE username=?",(username,))
+                log_event(con,actor,"Role changed",username+" · "+row["role"]+" → "+form.role)
+        return {"updated":username}
+
+
     @app.post(PREFIX + "/login")
     def login(req: Request, form: Login, response: Response):
         now = int(time.time())
@@ -162,6 +243,7 @@ def protect(app, path=None):
                 (sha256(token.encode()).hexdigest(),now+TTL,username,digest))
             if not inserted.rowcount:
                 raise HTTPException(401, "Account changed. Sign in again.")
+            log_event(con,username,"Signed in")
         response.set_cookie(COOKIE, token, max_age=TTL, httponly=True, samesite="strict",
                             secure=req.url.scheme=="https", path="/")
         return {"username":username,"display":row["display"],"role":row["role"],"expires":now+TTL}
@@ -174,6 +256,7 @@ def protect(app, path=None):
     def logout(req: Request, response: Response):
         with connect(path) as con:
             con.execute("DELETE FROM sessions WHERE id=?", (session_id(req),))
+            log_event(con,req.state.account["username"],"Signed out")
         response.delete_cookie(COOKIE, path="/", httponly=True, samesite="strict")
         return {"signed_out":True}
 
@@ -184,9 +267,9 @@ def protect(app, path=None):
                 "SELECT username,display,role,active FROM accounts ORDER BY username")]
 
     @app.post(PREFIX + "/users",status_code=201)
-    def add(form: Account):
+    def add(form: Account, req: Request):
         try:
-            create(path,form)
+            create(path,form,req.state.account["username"])
         except sqlite3.IntegrityError:
             raise HTTPException(409,"Username already exists.")
         except ValueError as exc:
@@ -198,8 +281,12 @@ def protect(app, path=None):
         if username == req.state.account["username"]:
             raise HTTPException(409,"You cannot disable your own account.")
         with connect(path) as con:
+            actor = req.state.account["username"]
+            require_admin(con,actor)
             if not con.execute("UPDATE accounts SET active=1-active WHERE username=?", (username,)).rowcount:
                 raise HTTPException(404, "Unknown account.")
+            enabled=con.execute("SELECT active FROM accounts WHERE username=?",(username,)).fetchone()[0]
+            log_event(con,actor,"Enabled" if enabled else "Disabled",username)
             con.execute("DELETE FROM sessions WHERE username=?", (username,))
         return {"updated":username}
 
@@ -231,6 +318,7 @@ def main():
                                (salt,derive(secret,salt),args.username.lower())).rowcount:
                 raise SystemExit("Unknown account.")
             con.execute("DELETE FROM sessions WHERE username=?",(args.username.lower(),))
+            log_event(con,"[local CLI]","Password reset",args.username.lower())
     print("Account saved.",args.username.lower())
 
 
