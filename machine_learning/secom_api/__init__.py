@@ -1,0 +1,1 @@
+"""SemiconductorIQ local scoring demo."""
