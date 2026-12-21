@@ -1,0 +1,15 @@
+[Unit]
+Description=SemiconductorIQ health and resource sample
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=azureuser
+Environment=HOME=/home/azureuser
+ExecStart=/usr/bin/python3 -I /opt/siq34/monitor.py --record
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/home/azureuser/.siq34
+TimeoutStartSec=110
