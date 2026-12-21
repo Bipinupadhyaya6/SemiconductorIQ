@@ -1,0 +1,11 @@
+[Unit]
+Description=Poll for approved SemiconductorIQ releases
+
+[Timer]
+OnActiveSec=30s
+OnUnitInactiveSec=5min
+AccuracySec=10s
+Unit=siq33.service
+
+[Install]
+WantedBy=timers.target
