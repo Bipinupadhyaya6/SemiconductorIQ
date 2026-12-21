@@ -1,0 +1,34 @@
+services:
+  app:
+    build:
+      context: ./build
+      args:
+        PYTHON_VERSION: ${PYTHON_VERSION:?Use python.env}
+    command: ["python","-m","uvicorn","backend.online:create_app","--factory","--no-proxy-headers","--host","0.0.0.0","--port","8000","--no-access-log"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp"]
+    environment:
+      SIQ_PUBLIC_HOST: ${SIQ_PUBLIC_HOST:?Set your public hostname}
+      SECOM_REVIEW_DIR: /review-store
+    volumes:
+      - storage:/review-store
+      - ./artifacts:/app/machine_learning/secom_api/local:ro
+      - ./evaluation:/app/machine_learning/evaluation:ro
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      SIQ_PUBLIC_HOST: ${SIQ_PUBLIC_HOST:?Set your public hostname}
+    ports: ["80:80","443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - config:/config
+volumes:
+  storage: {}
+  certificates: {}
+  config: {}
