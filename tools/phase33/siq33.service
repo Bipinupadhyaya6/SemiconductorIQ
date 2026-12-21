@@ -1,0 +1,13 @@
+[Unit]
+Description=SemiconductorIQ signed production release
+After=network-online.target semiconductoriq.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=azureuser
+WorkingDirectory=/home/azureuser/.siq33
+UMask=0077
+Environment=HOME=/home/azureuser
+ExecStart=/usr/bin/python3 -I -u /opt/siq33/agent.py --armed
+TimeoutStartSec=infinity
