@@ -6,42 +6,64 @@ jobs:
   verify:
     name: Verify Production identity
     if: github.repository_id == '1503569354' && github.ref == 'refs/heads/main'
+    environment: Production
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    environment: Production
     permissions:
       id-token: write
     env:
       AZURE_CORE_OUTPUT: none
-      CLIENT: ${{ vars.AZURE_CLIENT_ID }}
-      TENANT: ${{ vars.AZURE_TENANT_ID }}
-      SUB: ${{ vars.AZURE_SUBSCRIPTION_ID }}
     steps:
-      - name: Check Production variable formats
+      - name: Validate Azure IDs at step runtime
+        id: ids
         shell: bash
+        env:
+          CLIENT: ${{ vars.AZURE_CLIENT_ID || secrets.AZURE_CLIENT_ID }}
+          TENANT: ${{ vars.AZURE_TENANT_ID || secrets.AZURE_TENANT_ID }}
+          SUB: ${{ vars.AZURE_SUBSCRIPTION_ID || secrets.AZURE_SUBSCRIPTION_ID }}
         run: |
-          set -eu
-          for name in CLIENT TENANT SUB; do
-            if [[ ! ${!name} =~ ^[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}$ ]]; then
-              echo "::error::Missing or malformed Production variable ($name)"
-              exit 1
-            fi
-          done
+          python3 - <<'PY'
+          import os, re, sys
+          valid = {}
+          errors = 0
+          for key, name in [('CLIENT','AZURE_CLIENT_ID'),('TENANT','AZURE_TENANT_ID'),('SUB','AZURE_SUBSCRIPTION_ID')]:
+              value = os.environ.get(key, '').strip()
+              if len(value) >= 2 and value[0] in ("'", '"') and value[-1] == value[0]:
+                  value = value[1:-1].strip()
+              if not value:
+                  print(f'::error::{name} is missing or empty. Check Production settings.')
+                  errors += 1
+              elif not re.fullmatch(r'[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}',value):
+                  print(f'::error::{name} has invalid format. Paste only the 36-character ID.')
+                  errors += 1
+              else:
+                  print(f'::add-mask::{value}')
+                  valid[key] = value
+          if errors:
+              sys.exit(1)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              for key in ('CLIENT','TENANT'):
+                  print(f'{key}={valid[key]}',file=out)
+          print('All three IDs have valid formats.')
+          PY
       - name: Sign in with GitHub OIDC
         uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          client-id: ${{ steps.ids.outputs.CLIENT }}
+          tenant-id: ${{ steps.ids.outputs.TENANT }}
           allow-no-subscriptions: true
           audience: api://AzureADTokenExchange
-      - name: Confirm tenant and client without printing tokens
+      - name: Confirm tenant and client
         shell: bash
+        env:
+          EXPECTED_CLIENT: ${{ steps.ids.outputs.CLIENT }}
+          EXPECTED_TENANT: ${{ steps.ids.outputs.TENANT }}
         run: |
           set -eu
           tenant=$(az account show --query tenantId -o tsv)
           client=$(az account show --query user.name -o tsv)
-          if [[ ${tenant,,} != ${TENANT,,} || ${client,,} != ${CLIENT,,} ]]; then
+          if [[ -z "$tenant" || -z "$client" || ${tenant,,} != ${EXPECTED_TENANT,,} || ${client,,} != ${EXPECTED_CLIENT,,} ]]; then
             echo "::error::Unexpected Azure login identity"
             exit 1
           fi
-          echo 'OIDC login verified. No VM access or deployment attempted.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'OIDC login verified. No deployment performed.' >> "$GITHUB_STEP_SUMMARY"
