@@ -1,0 +1,47 @@
+name: SemiconductorIQ Azure login test
+"on":
+  workflow_dispatch:
+permissions: {}
+jobs:
+  verify:
+    name: Verify Production identity
+    if: github.repository_id == '1503569354' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: Production
+    permissions:
+      id-token: write
+    env:
+      AZURE_CORE_OUTPUT: none
+      CLIENT: ${{ vars.AZURE_CLIENT_ID }}
+      TENANT: ${{ vars.AZURE_TENANT_ID }}
+      SUB: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+    steps:
+      - name: Check Production variable formats
+        shell: bash
+        run: |
+          set -eu
+          for name in CLIENT TENANT SUB; do
+            if [[ ! ${!name} =~ ^[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}$ ]]; then
+              echo "::error::Missing or malformed Production variable ($name)"
+              exit 1
+            fi
+          done
+      - name: Sign in with GitHub OIDC
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+          audience: api://AzureADTokenExchange
+      - name: Confirm tenant and client without printing tokens
+        shell: bash
+        run: |
+          set -eu
+          tenant=$(az account show --query tenantId -o tsv)
+          client=$(az account show --query user.name -o tsv)
+          if [[ ${tenant,,} != ${TENANT,,} || ${client,,} != ${CLIENT,,} ]]; then
+            echo "::error::Unexpected Azure login identity"
+            exit 1
+          fi
+          echo 'OIDC login verified. No VM access or deployment attempted.' >> "$GITHUB_STEP_SUMMARY"
