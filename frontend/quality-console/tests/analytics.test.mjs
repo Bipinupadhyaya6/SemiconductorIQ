@@ -66,3 +66,17 @@ test('Missing pairs, empty days and manual case actions',()=>{
  assert.match(html,/ask:secom-001304/)
  assert.match(html,/case:secom-001304/)
 })
+test('Daily bars scale in both modes and rounded correlations avoid negative zero',()=>{
+ const a=historical()
+ a.process.days[0].records=200
+ a.process.days[0].failures=10
+ a.process.days[1].records=35
+ a.process.days[1].failures=7
+ a.process.pairs[0].r=-0.002
+ const rate=analysis(a)
+ assert.match(rate,/5\.0%<\/b><span><i style="height:25%"/)
+ assert.match(rate,/20\.0%<\/b><span><i style="height:100%"/)
+ assert.match(analysis({...a,display36:'Count'}),/7<\/b><span><i style="height:70%"/)
+ assert.ok(!rate.includes('>-0.00<'))
+ assert.ok(rate.includes('r = -0.0020'))
+})
