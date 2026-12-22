@@ -133,6 +133,78 @@ def allowed(role, method, path):
     return method == "PUT" and path.startswith("/api/v1/reviews/") and role in ("backend", "data")
 
 
+def _system_health(home, now):
+    """Expose only selected, typed monitoring fields. Never return raw lines."""
+    import json
+    import math
+    import re
+
+    def tail(path, count):
+        if path.is_symlink() or not path.is_file():
+            return []
+        try:
+            with path.open('rb') as f:
+                start = max(0, f.seek(0, 2) - 256 * 1024)
+                f.seek(start)
+                if start:
+                    f.readline()
+                return f.read(256 * 1024).decode('utf-8', 'replace').splitlines()[-count:]
+        except OSError:
+            return []
+
+    bounds = dict(cpu_pct=100, available_mib=10**8, disk_pct=100, free_gib=10**8,
+                  health_ms=60000, guest_ms=60000)
+    backups = {'ok', 'writing', 'missing', 'unreadable', 'overdue-or-clock',
+               'invalid', 'incomplete', 'checksum-error'}
+    deploys = {'ok', 'running', 'unknown', 'unreadable', 'failed', 'stalled'}
+    labels = {'high CPU', 'low available memory', 'slow HTTPS', 'low disk space',
+              'release agent error', 'health HTTP error', 'guest HTTP error'}
+    labels.update('deployment '+s for s in deploys)
+    labels.update('daily backup '+s for s in backups)
+    labels.update(s+' inactive' for s in ('nginx.service', 'semiconductoriq.service',
+                                           'cron.service', 'siq33.timer'))
+    samples = {}
+    root = home / '.siq34'
+    lines = tail(root/'metrics.jsonl', 320)
+    if len(lines) < 300:
+        lines = tail(root/'previous.jsonl', 320-len(lines)) + lines
+    for line in lines:
+        try:
+            r = json.loads(line)
+            t = datetime.fromisoformat(r['utc'])
+            if t.tzinfo is None:
+                continue
+            ts = int(t.timestamp())
+            if not now-86400 <= ts <= now+60:
+                continue
+            if any(type(r[k]) not in (int, float) or not 0 <= r[k] <= maximum
+                   or not math.isfinite(r[k]) for k, maximum in bounds.items()):
+                continue
+            if not isinstance(r['alerts'], list):
+                continue
+            row = {k:r[k] for k in bounds}
+            row.update(ts=ts, backup=r['backup'] if r['backup'] in backups else 'unknown',
+                       deployment=r['deployment'] if r['deployment'] in deploys else 'unknown',
+                       alerts=sorted({a if a in labels else 'Other alert' for a in r['alerts'][:24]}))
+            for key in ('health_http','guest_http'):
+                row[key] = r[key] if re.fullmatch('[0-9]{3}',r[key]) else '—'
+            samples[ts] = row
+        except (KeyError, ValueError, TypeError, OverflowError, OSError, RecursionError):
+            continue
+    events = []
+    for line in reversed(tail(home/'.siq33/history.log', 200)):
+        p = line.split()
+        if (len(p) == 13 and p[2:6] == ['siq33','1503569354','Production','main']
+                and p[6] in ('plan','deploy') and re.fullmatch('[0-9]{10}',p[0])
+                and re.fullmatch('[a-f0-9]{40}',p[11])
+                and p[1] in ('OK','START','SKIP','FAILED-check-journal')):
+            events.append(dict(ts=int(p[0]), mode=p[6], commit=p[11][:12],
+                               status=p[1].split('-')[0]))
+            if len(events) == 12:
+                break
+    return dict(now=now, samples=[samples[k] for k in sorted(samples)], events=events)
+
+
 def protect(app, path=None):
     path = Path(path or location()).resolve()
     init(path)
@@ -164,6 +236,12 @@ def protect(app, path=None):
         return response
 
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+
+    @app.get("/api/v1/admin/system-health")
+    def system_health(req: Request):
+        if req.state.account["role"] != "admin":
+            raise HTTPException(403, "Administrator required.")
+        return _system_health(Path.home(), int(time.time()))
 
     @app.get("/api/v1/admin/summary")
     def summary(req: Request, offset: int = Query(0, ge=0, le=10000000)):

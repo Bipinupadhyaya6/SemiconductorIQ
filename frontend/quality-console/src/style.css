@@ -475,3 +475,39 @@ footer .text:hover{color:var(--link)}
 .journal .actions{margin-top:16px}
 .journal [aria-live]{color:var(--orange);font-size:14px}
 .journal button:disabled{opacity:.6}
+
+/* System health */
+.opsBody,#opsData,.opsHero{display:grid;min-width:0;gap:20px}
+.opsSwitch{justify-self:start}
+.opsBar,.opsItem{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.opsBar h2{font:700 24px/1.2 Space,Inter,sans-serif}
+.opsHero{--glow:#487100;background:radial-gradient(ellipse at 12% 0%,#a7ed4115,transparent 58%),var(--card)}
+[data-theme=dark] .opsHero{--glow:#c4fa51}
+.opsTag,.opsPill{font-size:12px;font-weight:700;letter-spacing:.12em}
+.opsTag{color:var(--muted)}
+.opsPill{letter-spacing:0;color:var(--glow);display:inline-flex;align-items:center;gap:9px}
+.opsPill:before{content:"";background:currentColor;border-radius:50%;width:8px;height:8px;box-shadow:0 0 10px currentColor}
+.opsPill.opsWarn{color:#cb7831}
+.opsKpi,.opsFacts,.opsLists{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.opsKpi button{display:grid;justify-content:start;text-align:left;background:var(--tint);border:1px solid var(--edge);border-radius:16px;padding:clamp(10px,1.5vw,22px);min-width:0;font-size:14px}
+.opsKpi button[aria-pressed=true]{color:#101500;background:#c4fa51;border-color:#c4fa51}
+.opsKpi strong{font:700 clamp(24px,3vw,42px)/1.1 Space,Inter,sans-serif;letter-spacing:-.05em}
+#adminPanel .opsKpi small{display:inline;font:500 14px Inter,sans-serif;letter-spacing:0;color:inherit}
+#opsGraph{min-width:0}
+#opsGraph svg{height:clamp(150px,19vw,240px);width:100%;color:var(--glow);overflow:visible;cursor:crosshair}
+#opsGraph input{width:100%;height:7px;margin:12px 0;accent-color:var(--glow);cursor:pointer}
+#opsGraph output{color:var(--glow);font-size:14px}
+.opsLists{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:20px}
+.opsLists h2{margin-bottom:16px}
+.opsLists h2 small{float:right}
+.opsItem{padding:14px 0;border-top:1px solid var(--edge);font-size:14px;overflow-wrap:anywhere}
+.opsItem span{color:var(--muted)}
+.opsFacts .opsItem{display:grid;gap:3px;align-content:start;padding-bottom:0}
+.opsFacts b{font-size:20px;text-transform:capitalize}
+.opsLists .opsItem b{flex:1}
+.opsLists section:first-child b{font:14px monospace}
+@media(max-width:800px){.opsKpi,.opsFacts{grid-template-columns:repeat(2,minmax(0,1fr))}.opsLists{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:500px){.opsHero,.opsLists section{padding:14px}.opsKpi button{font-size:12px}.opsLists .opsItem{display:grid;gap:3px}.opsKpi strong{overflow-wrap:anywhere}.opsBar h2{font-size:19px}}
+@media(prefers-reduced-motion:no-preference){#opsGraph svg{animation:opsReveal .55s ease-out}.opsPill:before{animation:opsPulse 2.5s ease-in-out infinite}}
+@keyframes opsReveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes opsPulse{50%{opacity:.55}}
