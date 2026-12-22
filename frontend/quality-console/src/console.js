@@ -3,7 +3,7 @@ import {archive} from './history.js'
 import {upload} from './upload.js'
 import {chat} from './assistant.js'
 import {replay} from './replay.js'
-import {analysis,reportRows,processPanel} from './analytics.js'
+import {analysis,reportRows,processPanel,budgetResults} from './analytics.js'
 import {access,team} from './session.js'
 import {readJournal, editor} from './journal.js'
 import {motion} from './motion.js'
@@ -72,7 +72,8 @@ function workspace(root,api,user){
  }
  let metric='Recall',layer='Missing'
  let window36="All", pair36=0, display36="Rate", wafer36="All"
- const summary=()=>({q,m,d,journal,metric,layer,window36,pair36,display36,wafer36,process:data.process,cases:data.cases,version:data.model.model_version,preview:data.preview})
+ let budgetIndex=5
+ const summary=()=>({budgetIndex,q,m,d,journal,metric,layer,window36,pair36,display36,wafer36,process:data.process,cases:data.cases,version:data.model.model_version,preview:data.preview})
  const canScore=()=>user.canWrite&&!data.preview&&!data.model.reports_only
  const help={
  upload:'New batch · Experimental scores for human review only',
@@ -330,6 +331,13 @@ function workspace(root,api,user){
  if(el)act(el.dataset.act)
  })
  on(root,'input',e=>{
+ if(e.target.id==='budget37'){
+  budgetIndex=Number(e.target.value)
+  const state=summary(), n=data.process.budgets[budgetIndex].reviews
+  e.target.setAttribute('aria-valuetext',n+' reviews')
+  by('capacity37').textContent=n+' of '+q.records
+  by('results37').innerHTML=budgetResults(state)
+ }
  if(e.target.id==='term')by('results').innerHTML=results(e.target.value)
  if(e.target.id==='query'){query=e.target.value;by('table').innerHTML=table()}
  })

@@ -34,6 +34,9 @@ export function reportRows(s){
    rows.push(['pair',label,'observations',pair.n,'records'],['pair',label,'Pearson',pair.r??'','r'])
   }
  }
+ const scenario=budgetScenario(s)
+ if(scenario)for(const r of scenario.rows)for(const key of ["reviews","found","missed","recall","precision"])
+  rows.push(["budget simulation",r.name,key,r[key],["recall","precision"].includes(key)?"%":"records"])
  return rows
 }
 export function analysis(s){
@@ -47,6 +50,7 @@ export function analysis(s){
  <section class="card padded axHero"><div><small>SECOM / ${safe(s.version)}</small><h2>${models[2].hits} <span>of ${m.failures} failures found</span></h2>
  Both lists selected ${q.unique_reviews} distinct records. ${m.missed_by_both} failures went undetected.</div>
  <div class="axDial" style="--fill:${rate(models[2].hits,m.failures)||0}%"><b>${pct(models[2].Recall)}</b></div></section>
+ ${budgetPanel(s)}
  ${processPanel(s)}
  <section class="card padded"><div class="axHead"><h2>Model comparison</h2>${tabs('measure',['Recall','Precision','Workload'],metric)}</div>
  <p>${metric} · ${{Recall:'Share of known failures selected',Precision:'Share of selected records that failed',Workload:'Share of all validation records selected'}[metric]}</p>
@@ -132,4 +136,58 @@ export function processPanel(s){
  <p>Both models flagged ${s.m.shared??0} shared failure${s.m.shared===1?"":"s"}. Compare input effects and check the measurement history before assigning a cause.</p>
  <div class="cases36">${cases.map(c=>`<div><button class="text" data-act="case:${c.record_id}">${c.record_id} ↗</button><small>Ranks · Classifier ${safe(c.classifier_rank)} / Isolation ${safe(c.isolation_rank)}</small><button class="outline" data-act="ask:${c.record_id}">Ask IQ</button></div>`).join('')}</div></section>`:''}
  ${p?matrix(p,s.pair36):''}</div>`
+}
+
+const checkpoints37=[5,10,15,23,30,40,50,60,80,100,120,150,180,210,235]
+export function budgetScenario({q,m,process,preview,budgetIndex=5}){
+ const curve=process?.budgets
+ if(preview||q.records!==235||m.failures!==17||!Array.isArray(curve)||
+    curve.length!==checkpoints37.length||!Number.isInteger(budgetIndex)||!curve[budgetIndex])return null
+ const fields=['classifier','isolation','merged']
+ for(const [i,row] of curve.entries()){
+  if(row?.reviews!==checkpoints37[i])return null
+  const previous=curve[i-1]
+  for(const key of fields){
+   const hits=row[key],delta=hits-(previous?.[key]??0)
+   if(!Number.isInteger(hits)||hits>17||delta<0||delta>row.reviews-(previous?.reviews??0)||
+      17-hits>235-row.reviews)return null
+  }
+ }
+ if(q.reviews_per_model!==23||q.unique_reviews!==40||curve[3].classifier!==m.classifier||
+    curve[3].isolation!==m.isolation||curve[5].merged!==17-m.missed_by_both)return null
+ const {reviews,classifier,isolation,merged}=curve[budgetIndex]
+ const rows=[['Classifier',classifier],['Isolation Forest',isolation],['Merged ranks',merged],
+  ['Random (expected)',reviews*17/235]].map(([name,found])=>({
+   name,reviews,found,missed:17-found,recall:rate(found,17),precision:rate(found,reviews)
+  }))
+ return {reviews,rows}
+}
+
+export function budgetResults(s){
+ const scenario=budgetScenario(s)
+ if(!scenario)return ''
+ const {reviews,rows}=scenario
+ const gap=rows[2].found-rows[3].found
+ const comparison=Math.abs(gap)<1e-9?'match the random average':
+  'find '+Math.abs(gap).toFixed(2)+' '+(gap>0?'more':'fewer')+' failures than the random average'
+ return `<p>At ${pct(rate(reviews,235))} workload, merged ranks ${comparison}.</p>
+ <div class="scroll37"><table aria-label="Historical results at ${reviews} reviews">
+ <thead><tr>${['Strategy','Found','Missed','Recall','Precision'].map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead>
+ <tbody>${rows.map((r,i)=>`<tr><th scope="row">${r.name}</th>
+ <td>${i===3?r.found.toFixed(2):r.found}</td><td>${i===3?r.missed.toFixed(2):r.missed}</td>
+ <td>${pct(r.recall)}<span><i style="width:${r.recall}%"></i></span></td>
+ <td>${pct(r.precision)}</td></tr>`).join('')}</tbody></table></div>`
+}
+
+function budgetPanel(s){
+ const plan=budgetScenario(s)
+ if(!plan)return '<section class="card padded"><h2>Review budget simulator</h2><p>Verified validation rankings unavailable.</p></section>'
+ return `<section class="card padded sim37"><div class="axHead"><h2>Review budget simulator</h2>
+ <strong id="capacity37">${plan.reviews} of 235</strong></div>
+ <label for="budget37">Reviews per strategy</label>
+ <input type="range" id="budget37" min="0" max="${checkpoints37.length-1}" step="1" value="${s.budgetIndex??5}" aria-valuetext="${plan.reviews} reviews">
+ <div class="axHead"><small>5 reviews</small><small>15 budget options</small><small>235 reviews</small></div>
+ <div id="results37" aria-live="polite">${budgetResults(s)}</div>
+ <p>Merged ranks take the classifier first at each rank, then Isolation Forest, skipping duplicates. Random values are averages for uniform sampling without replacement.</p>
+ <small>Full validation period · 17 known failures · Changing the budget leaves the review queue unchanged.</small></section>`
 }

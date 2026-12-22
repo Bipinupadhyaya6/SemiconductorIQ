@@ -39,8 +39,32 @@ def summarize_validation(frame, outcomes, dates):
     return dict(days=[dict(date=d,**v) for d,v in days.items()], sensors=sensors, pairs=cells)
 
 
+def _budget_curve(frame, outcomes, scores, expected):
+    """Rank without labels, then count failures at fixed workload checkpoints."""
+    import numpy as np
+    ids = frame.index.to_numpy()
+    y = np.asarray(outcomes)
+    if (len(ids) != 235 or not frame.index.is_unique or scores.shape != (235, 2)
+            or not np.isfinite(scores).all() or y.shape != (235,)
+            or not np.isin(y, [0, 1]).all() or y.sum() != 17):
+        raise ValueError("Invalid validation inputs")
+    orders = [np.lexsort((ids, -scores[:, col])) for col in (0, 1)]
+    for order, saved in zip(orders, expected, strict=True):
+        if tuple(f"secom-{int(ids[i])+1:06d}" for i in order[:23]) != saved:
+            raise ValueError("Ranking disagrees with saved queue")
+    # Visit both lists at each rank. Keep the first occurrence of each record.
+    merged = list(dict.fromkeys(i for pair in zip(*orders) for i in pair))
+    totals = [np.cumsum(y[order]) for order in [*orders, merged]]
+    if (len(set(orders[0][:23]) | set(orders[1][:23])) != 40
+            or (totals[0][22], totals[1][22], totals[2][39]) != (2, 3, 4)):
+        raise ValueError("Validation reference mismatch")
+    return [dict(reviews=n, classifier=int(totals[0][n-1]),
+                 isolation=int(totals[1][n-1]), merged=int(totals[2][n-1]))
+            for n in (5, 10, 15, 23, 30, 40, 50, 60, 80, 100, 120, 150, 180, 210, 235)]
+
+
 @lru_cache(maxsize=1)
-def _process_insights():
+def _process_insights(expected=None):
     from machine_learning.secom_api import export
     # Phase 31 symlinks local/ to the original model directory on this VM.
     root = LOCAL.resolve().parents[2]
@@ -52,7 +76,17 @@ def _process_insights():
             raise ValueError('Unexpected validation totals')
         dates = [datetime.strptime(labels[i].split(maxsplit=1)[1].strip().strip('"').split()[0],
                                    '%d/%m/%Y').date().isoformat() for i in frame.index]
-        return summarize_validation(frame,outcomes,dates)
+        result = summarize_validation(frame,outcomes,dates)
+        if expected is not None:
+            try:
+                bundle, _ = api.models()
+                with api.lock:
+                    values = batch.scores(bundle, frame)
+                result["budgets"] = _budget_curve(frame, outcomes, values, expected)
+            except (HTTPException, ValueError, RuntimeError, KeyError, TypeError, IndexError):
+                # Preserve daily and correlation reports if the new check fails.
+                result["budgets"] = None
+        return result
     except (OSError, ValueError, KeyError, IndexError, TypeError):
         return None
 
@@ -96,7 +130,9 @@ def attach(app, source):
             raise HTTPException(503, "Run python -m data_engineering.secom_handoff against this server.") from exc
         return {"scope": "historical_validation", "source": saved["source"],
                 "queues": queues, "metrics": meta["validation"],
-                "process_insights": _process_insights()}
+                "process_insights": _process_insights(tuple(
+                    tuple(row.record_id for row in queue)
+                    for queue in (queues.classifier, queues.isolation_forest)))}
 
     app.openapi_schema = None
     return app
