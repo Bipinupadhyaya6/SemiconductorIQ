@@ -90,7 +90,7 @@ function workspace(root,api,user){
  if(page==='upload')return '<div class="heading"><div><h1>Batch prediction</h1><div class="subtitle">'+help.upload+'</div></div>'+btn('go:archive','Batch history')+'</div>'
  return `<div class="heading"><div><h1>${titles[page]}</h1><div class="subtitle">${help[page]} ${data.preview?btn('about','Preview data','','preview'):''}</div></div>
  <div class="actions">
- ${page==='drift'?btn('go:replay','Alert center','bell','primary'):''}${page==='analytics'?btn('report','Export CSV','export')+btn('print','Print / PDF','','primary'):''}
+ ${page==='drift'?btn('go:replay','Alert center','bell','primary'):''}${page==='analytics'?btn('ask','✦ Ask IQ')+btn('report','Export CSV','export')+btn('print','Print / PDF','','primary'):''}
  ${['overview','queue','drift'].includes(page)?btn('export','Export CSV','export','primary'):btn('refresh','Refresh','reset')}</div></div>`
  }
  function metrics(){
@@ -186,7 +186,7 @@ function workspace(root,api,user){
  }
  if(loading||error){root.innerHTML=`<main class="loading"><section class="card padded"><img src="${chip}" width="42" alt=""><h2>${error?'Cannot load the review data':'Loading SemiconductorIQ…'}</h2>${error?`<p>${esc(error)}</p><p>Check the Phase 14 API and its saved reports.</p>${btn('refresh','Try again','reset','primary')}${user.role==='admin'?btn('admin','Admin control center'):''}`:''}</section></main>`;animate();return}
  const body={archive:()=>'<section id="archive"></section>',upload:()=>'<section id="batchUpload"></section>',replay:()=>'<section id="replay"></section>',overview:()=>metrics()+`<div class="visuals">${lines(choices(),hidden,limit)}${wafer(rows,q.records)}</div>`+queue(),queue,cases:investigations,drift,models,analytics:()=>analysis(summary()),data:dataset,guide}
- root.innerHTML=`<div class="shell ${mobile?'mobile':''}"><div class="main">${top()}<main>${heading()}${body[page]()}${footer()}${['upload','archive'].includes(page)?'':'<button class="askIQ" data-act="ask" aria-label="Ask IQ about validation"><span>✦</span> Ask IQ</button>'}</main></div></div><dialog id="dialog" aria-labelledby="dialogtitle"></dialog>`
+ root.innerHTML=`<div class="shell ${mobile?'mobile':''}"><div class="main">${top()}<main>${heading()}${body[page]()}${footer()}${['upload','archive','analytics'].includes(page)?'':'<button class="askIQ" data-act="ask" aria-label="Ask IQ about validation"><span>✦</span> Ask IQ</button>'}</main></div></div><dialog id="dialog" aria-labelledby="dialogtitle"></dialog>`
  if(page==='archive'&&canScore())detach=archive(by('archive'),download)
  if(page==='upload'&&canScore())detach=upload(by('batchUpload'),download,data.model.model_version)
  if(page==='replay')detach=replay(by('replay'),d.flagged,user.username,data.model.model_version,data.preview)

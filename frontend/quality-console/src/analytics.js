@@ -108,7 +108,7 @@ function trendPanel(p,s){
 
 function matrix(p,selected){
  const idx=selected??0,pair=p.pairs[idx]||p.pairs[0]
- const number=x=>x==null?'—':x.toFixed(2)
+ const number=x=>x==null?'—':x.toFixed(2).replace(/^-0\.00$/,'0.00')
  const cells=p.sensors.map(a=>`<b>${a.slice(-3)}</b>`+p.sensors.map(b=>{
   if(a===b)return '<span>·</span>'
   const i=p.pairs.findIndex(x=>(x.left===a&&x.right===b)||(x.left===b&&x.right===a))
@@ -129,7 +129,7 @@ export function processPanel(s){
  return `<div id="process36"><div class="split36">${schematic(s)}
  ${p?trendPanel(p,s):'<section class="card padded"><h2>Daily failures and correlations unavailable</h2><p>Check the original SECOM files on the server. Other saved reports remain available.</p></section>'}</div>
  ${cases.length?`<section class="card padded"><div class="axHead"><h2>Investigate selected failures</h2><small>Saved evidence · Human review</small></div>
- <p>Known failures selected by both models · ${s.m.shared??0}. Compare input effects and check the measurement history before assigning a cause.</p>
+ <p>Both models flagged ${s.m.shared??0} shared failure${s.m.shared===1?"":"s"}. Compare input effects and check the measurement history before assigning a cause.</p>
  <div class="cases36">${cases.map(c=>`<div><button class="text" data-act="case:${c.record_id}">${c.record_id} ↗</button><small>Ranks · Classifier ${safe(c.classifier_rank)} / Isolation ${safe(c.isolation_rank)}</small><button class="outline" data-act="ask:${c.record_id}">Ask IQ</button></div>`).join('')}</div></section>`:''}
  ${p?matrix(p,s.pair36):''}</div>`
 }
