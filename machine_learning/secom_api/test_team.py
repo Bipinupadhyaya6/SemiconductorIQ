@@ -107,5 +107,55 @@ class ProcessAnalyticsTests(unittest.TestCase):
         self.assertEqual(len(labels),235)
 
 
+class BudgetTests(unittest.TestCase):
+    def setUp(self):
+        ids = np.arange(235)[::-1]
+        self.frame = pd.DataFrame(index=ids)
+        self.y = np.isin(ids, [0, 17, 23, 24, *range(100, 113)]).astype(int)
+        # Full ties in the classifier, six shared IDs in the top 23.
+        self.values = np.column_stack((np.zeros(235), -((ids - 17) % 235)))
+        self.expected = tuple(tuple(f"secom-{i+1:06d}" for i in range(start, start+23))
+                              for start in (0, 17))
+
+    def test_ties_overlap_and_full_coverage(self):
+        from backend.secom_team import _budget_curve
+        curve = _budget_curve(self.frame, self.y, self.values, self.expected)
+        self.assertEqual(len(curve), 15)
+        self.assertEqual(curve[3]["classifier"], 2)
+        self.assertEqual(curve[3]["isolation"], 3)
+        self.assertEqual(curve[5]["merged"], 4)
+        self.assertEqual(curve[-1], dict(reviews=235, classifier=17, isolation=17, merged=17))
+        for point in curve:
+            self.assertEqual(set(point), {"reviews", "classifier", "isolation", "merged"})
+
+    def test_cache_and_fallback(self):
+        from unittest.mock import patch
+        from backend import secom_team as team
+        from . import export
+        frame = pd.DataFrame(np.ones((235,590)), columns=COLUMNS, index=self.frame.index)
+        labels = ['-1 "26/09/2008 03:12:00"'] * 235
+        team._process_insights.cache_clear()
+        self.addCleanup(team._process_insights.cache_clear)
+        with patch.object(export, 'read_source', return_value=labels), patch.object(
+                export, 'development_split', return_value=(None, (frame, self.y))), patch.object(
+                team.api, 'models', return_value=(None, {})), patch.object(
+                team.batch, 'scores', return_value=self.values) as scorer:
+            for _ in range(2):
+                result = team._process_insights(self.expected)
+                self.assertEqual(result['budgets'][5]['merged'], 4)
+            scorer.assert_called_once()
+            stale = team._process_insights(self.expected[::-1])
+            self.assertIsNone(stale['budgets'])
+            self.assertEqual(stale['days'][0]['failures'], 17)
+
+    def test_stale_queues_and_nonfinite_scores(self):
+        from backend.secom_team import _budget_curve
+        with self.assertRaises(ValueError):
+            _budget_curve(self.frame, self.y, self.values, self.expected[::-1])
+        self.values[0, 0] = np.nan
+        with self.assertRaises(ValueError):
+            _budget_curve(self.frame, self.y, self.values, self.expected)
+
+
 if __name__ == "__main__":
     unittest.main()

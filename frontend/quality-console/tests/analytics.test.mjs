@@ -80,3 +80,40 @@ test('Daily bars scale in both modes and rounded correlations avoid negative zer
  assert.ok(!rate.includes('>-0.00<'))
  assert.ok(rate.includes('r = -0.0020'))
 })
+
+import {budgetScenario,budgetResults} from '../src/analytics.js'
+const budgets=[5,10,15,23,30,40,50,60,80,100,120,150,180,210,235].map(reviews=>{
+ const n=Math.ceil(reviews*17/235)
+ return {reviews,classifier:n,isolation:Math.min(17,n+1),merged:Math.min(17,n+1)}
+})
+const scenario={...s,process:{budgets}}
+test('Same workload, deduplicated baseline, random expectation and CSV',()=>{
+ const {rows}=budgetScenario(scenario)
+ assert.deepEqual(rows.map(r=>r.reviews),[40,40,40,40])
+ assert.equal(rows[2].found,4)
+ assert.equal(rows[2].precision,10)
+ assert.equal(rows[2].missed,13)
+ assert.equal(rows[3].found,40*17/235)
+ assert.match(analysis(scenario),/40 of 235/)
+ assert.match(budgetResults(scenario),/1.11 more/)
+ const csv=reportRows({...scenario,budgetIndex:3}).filter(r=>r[0]==='budget simulation')
+ assert.equal(csv.length,20)
+ assert.deepEqual(csv.filter(r=>r[2]==='reviews').map(r=>r[3]),[23,23,23,23])
+})
+test('All checkpoints including complete review use the same denominators',()=>{
+ budgets.forEach(({reviews},budgetIndex)=>{
+  for(const r of budgetScenario({...scenario,budgetIndex}).rows){
+   assert.equal(r.reviews,reviews)
+   assert.equal(r.recall,100*r.found/17)
+   assert.equal(r.precision,100*r.found/reviews)
+   if(reviews===235)assert.equal(r.missed,0)
+  }
+ })
+})
+test('Reject unavailable, inconsistent, preview and nonmonotonic results',()=>{
+ for(const patch of [{preview:true},{budgetIndex:-1},{process:null},{process:{budgets:[]}},
+  ...[[0,{reviews:2}],[0,{merged:6}],[3,{classifier:3}],[6,{merged:1}],[14,{merged:16}]].map(
+    ([index,change])=>({process:{budgets:budgets.map((b,i)=>i===index?{...b,...change}:b)}}))]){
+  assert.equal(budgetScenario({...scenario,...patch}),null)
+ }
+})

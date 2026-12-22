@@ -544,3 +544,18 @@ footer .text:hover{color:var(--link)}
 @media(prefers-reduced-motion:no-preference){.trend36 i{animation:rise36 .42s ease-out}}
 @keyframes rise36{from{transform:scaleY(0)}}
 @media print{#process36 section{break-inside:avoid}.cases36 .outline{display:none}.mx36,.trend36,.w36{print-color-adjust:exact}.split36{grid-template-columns:1fr}}
+
+/* Historical review simulator */
+.sim37{min-width:0;break-inside:avoid}
+.sim37 strong{background:var(--lime);color:#111;padding:6px 14px;border-radius:24px}
+.sim37 input[type=range]{display:block;width:100%;margin:4px 0;height:32px;accent-color:var(--link);cursor:pointer}
+.scroll37{overflow-x:auto}
+.sim37 table{border-collapse:collapse;width:100%;min-width:465px;font-size:14px;font-variant-numeric:tabular-nums}
+.sim37 th,.sim37 td{text-align:right;padding:14px 8px;border-bottom:1px solid var(--edge);white-space:nowrap}
+.sim37 th:first-child{text-align:left}
+.sim37 thead,.sim37 tbody tr:last-child{color:var(--muted)}
+.sim37 tbody tr:nth-child(3){background:var(--tint);color:var(--link)}
+.sim37 td span{display:block;height:5px;background:var(--tint);border-radius:6px;margin-top:5px}
+.sim37 td i{display:block;background:currentColor;height:100%;border-radius:6px}
+@media(max-width:570px){.sim37 table{min-width:0;font-size:12px}.sim37 th,.sim37 td{padding:10px 3px;white-space:normal}.sim37 th:first-child{width:25%}}
+@media print{.sim37 input,.sim37 label,.sim37 input+.axHead{display:none}.sim37 table{min-width:0}}
