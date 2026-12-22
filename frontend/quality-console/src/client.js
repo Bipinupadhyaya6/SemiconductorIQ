@@ -57,7 +57,7 @@ export async function load(signal) {
       return row && (row.cRank ?? null) === (k.classifier_rank <= 23 ? k.classifier_rank : null) &&
         (row.iRank ?? null) === (k.isolation_rank <= 23 ? k.isolation_rank : null)
     }), 'saved cases')
-  return { model, queues: q, metrics: m, drift: d, cases: index.cases,
+  return { model, process: batch.process_insights, queues: q, metrics: m, drift: d, cases: index.cases,
     ai_configured: index.ai_configured === true, preview: false }
 }
 

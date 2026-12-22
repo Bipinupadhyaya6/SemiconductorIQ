@@ -3,7 +3,7 @@ import {archive} from './history.js'
 import {upload} from './upload.js'
 import {chat} from './assistant.js'
 import {replay} from './replay.js'
-import {analysis,reportRows} from './analytics.js'
+import {analysis,reportRows,processPanel} from './analytics.js'
 import {access,team} from './session.js'
 import {readJournal, editor} from './journal.js'
 import {motion} from './motion.js'
@@ -71,7 +71,8 @@ function workspace(root,api,user){
   return `<footer><span>${ic('info',16)} Human review only${data.preview?' · Illustrative preview rows':''}</span><div>${btn('go:models','Models','','text')}${btn('go:data','Dataset','','text')}${btn('go:guide','Help & guide','','text')}</div></footer>`
  }
  let metric='Recall',layer='Missing'
- const summary=()=>({q,m,d,journal,metric,layer,version:data.model.model_version,preview:data.preview})
+ let window36="All", pair36=0, display36="Rate", wafer36="All"
+ const summary=()=>({q,m,d,journal,metric,layer,window36,pair36,display36,wafer36,process:data.process,cases:data.cases,version:data.model.model_version,preview:data.preview})
  const canScore=()=>user.canWrite&&!data.preview&&!data.model.reports_only
  const help={
  upload:'New batch · Experimental scores for human review only',
@@ -271,6 +272,27 @@ function workspace(root,api,user){
  switch(action){
  case 'admin':if(user.role==='admin'){mobile=false;caseVersion++;page='admin';render();window.scrollTo(0,0)}return
  case 'exitadmin':page='overview';return load()
+ case 'day36': case 'pair36': case 'display36': case 'wafer36': {
+  if(action==='day36')window36=id
+  if(action==='pair36')pair36=Number(id)
+  if(action==='display36')display36=id
+  if(action==='wafer36')wafer36=id
+  const panel=by('process36')
+  if(panel){
+   const scrolls=['.trend36','.mxWrap36'].map(k=>[k,panel.querySelector(k)?.scrollLeft||0])
+   const focused=[...panel.querySelectorAll('[data-act]')].indexOf(document.activeElement)
+   const next=document.createElement('template')
+   next.innerHTML=processPanel(summary())
+   panel.replaceWith(next.content)
+   const updated=by('process36')
+   for(const [k,left] of scrolls){
+    const region=updated.querySelector(k)
+    if(region)region.scrollLeft=left
+   }
+   updated.querySelectorAll('[data-act]')[focused]?.focus({preventScroll:true})
+  }
+  return
+ }
  case 'measure':metric=id;break
  case 'layer':layer=id;break
  case 'print':return window.print()
