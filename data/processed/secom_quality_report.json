@@ -1,0 +1,10 @@
+{
+    "training_rows": 1096,
+    "validation_rows": 235,
+    "sensor_columns": 590,
+    "missing_values": 31831,
+    "sensors_with_missing_values": 442,
+    "empty_sensors": 0,
+    "pass_labels": 1018,
+    "fail_labels": 78
+}
