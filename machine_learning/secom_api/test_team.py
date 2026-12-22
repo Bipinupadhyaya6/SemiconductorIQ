@@ -53,5 +53,59 @@ class TeamIntegrationTests(unittest.TestCase):
                 checked_csv(path, df)
 
 
+
+class ProcessAnalyticsTests(unittest.TestCase):
+    def test_pairwise_observed_and_days(self):
+        from backend.secom_team import summarize_validation
+        frame=pd.DataFrame(np.ones((24,590)),columns=COLUMNS)
+        frame['sensor_000']=np.arange(24,dtype=float)
+        frame['sensor_021']=-frame['sensor_000']
+        frame.loc[0,'sensor_021']=np.nan
+        frame['sensor_059']=frame['sensor_000']
+        frame.loc[:4,'sensor_059']=np.nan
+        data=summarize_validation(frame,[0,1]*12,['2008-09-26']*24)
+        self.assertEqual(data['days'][0]['failures'],12)
+        self.assertEqual(data['days'][1]['records'],0)
+        self.assertEqual(len(data['pairs']),28)
+        self.assertEqual(data['pairs'][0]['n'],23)
+        self.assertEqual(data['pairs'][0]['r'],-1)
+        self.assertIsNone(data['pairs'][1]['r'])
+        self.assertIsNone(data['pairs'][-1]['r'])
+        with self.assertRaises(ValueError):
+            summarize_validation(frame,[0]*24,['2008-10-06']*24)
+
+    def test_vm_directory_and_totals(self):
+        from unittest.mock import patch
+        from backend import secom_team as team
+        from . import export
+        with TemporaryDirectory() as folder:
+            root=Path(folder).resolve()
+            local=root/'machine_learning/secom_api/local'
+            local.mkdir(parents=True)
+            frame=pd.DataFrame(np.ones((235,590)),columns=COLUMNS,index=range(1096,1331))
+            labels=['-1 "26/09/2008 03:12:00"']*1331
+            team._process_insights.cache_clear()
+            self.addCleanup(team._process_insights.cache_clear)
+            with patch.object(team,'LOCAL',local):
+                self.assertIsNone(team._process_insights())
+                team._process_insights.cache_clear()
+                with patch.object(export,'read_source',side_effect=[labels,[]]) as load, patch.object(
+                    export,'development_split',return_value=(None,(frame,[1]*17+[0]*218))):
+                    result=team._process_insights()
+                    load.assert_called_with('secom.data',root)
+                    self.assertEqual(result['days'][0]['records'],235)
+                    self.assertEqual(result['days'][0]['failures'],17)
+                    self.assertEqual(set(result),{'days','sensors','pairs'})
+
+    def test_reserved_rows_excluded(self):
+        from .export import development_split
+        labels=(['-1 "25/09/2008 00:00:00"']*1096+['1 "26/09/2008 03:12:00"']*235+
+                ['invalid "05/10/2008 19:45:00"']*236)
+        rows=['0 '*590]*1331+['unreadable']*236
+        _,(frame,labels)=development_split(labels,rows)
+        self.assertEqual(list(frame.index),list(range(1096,1331)))
+        self.assertEqual(len(labels),235)
+
+
 if __name__ == "__main__":
     unittest.main()

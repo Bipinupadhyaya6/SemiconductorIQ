@@ -25,3 +25,44 @@ test('CSV excludes notes and escapes reviewer formulas',()=>{
  assert.ok(rows.some(r=>r[1]==="'=x<script>"))
 })
 test('offline history',()=>assert.match(analysis({...s,journal:null}),/History unavailable/))
+
+function historical(){
+ const sensors=['000','021','059','163','341','473','523','541'].map(id=>'sensor_'+id)
+ const pairs=sensors.flatMap((left,i)=>sensors.slice(0,i).map(right=>({left,right,n:200,r:-0.43})))
+ const days=Array.from({length:10},(_,i)=>({date:new Date(Date.UTC(2008,8,26+i)).toISOString().slice(0,10),records:i?0:235,failures:i?0:17}))
+ return {...s,process:{sensors,pairs,days}}
+}
+test('Validation is aggregated and exported without synthetic locations',()=>{
+ const state=historical()
+ const html=analysis(state)
+ assert.match(html,/Simulated wafer layout/)
+ assert.equal(html.match(/<rect /g).length,235)
+ assert.match(html,/200 paired readings/)
+ assert.match(html,/7.2%/)
+ const rows=reportRows(state)
+ assert.equal(rows.filter(r=>r[0]==='day').length,30)
+ assert.equal(rows.filter(r=>r[0]==='pair').length,56)
+ assert.ok(rows.every(r=>r.length===5))
+ assert.ok(!JSON.stringify(rows).includes('wafer'))
+})
+test('No evidence or inconsistent totals never produce a chart',()=>{
+ const a=historical()
+ a.process.days[0].records=234
+ assert.match(analysis(a),/correlations unavailable/)
+ assert.ok(!analysis(a).includes('class="mx36"'))
+ assert.ok(!reportRows(a).some(r=>r[0]==='day'))
+ const b=historical()
+ b.process.pairs[2].n=2
+ assert.match(analysis(b),/correlations unavailable/)
+})
+test('Missing pairs, empty days and manual case actions',()=>{
+ const a=historical()
+ a.process.pairs[0].r=null
+ a.window36='2008-09-27'
+ a.cases=[{record_id:'secom-001304',classifier_rank:8,isolation_rank:12}]
+ const html=analysis(a)
+ assert.match(html,/0 failures in 0 records · —/)
+ assert.match(html,/Unavailable · 200 paired/)
+ assert.match(html,/ask:secom-001304/)
+ assert.match(html,/case:secom-001304/)
+})

@@ -1,4 +1,6 @@
 """Compose the shared FastAPI app with the ML routers without editing backend/main.py."""
+from datetime import datetime, timedelta
+from functools import lru_cache
 import json
 from importlib import import_module
 import os
@@ -7,6 +9,52 @@ from machine_learning.secom_api import api, batch, explanations, monitoring
 from machine_learning.secom_api.model import LOCAL, ORDER, VERSION
 
 RESULT = LOCAL / "team_review.json"
+
+
+def summarize_validation(frame, outcomes, dates):
+    """Use observed readings only. Return no individual outcomes or sensor values."""
+    import math
+    sensors = [f'sensor_{n:03d}' for n in (0, 21, 59, 163, 341, 473, 523, 541)]
+    if len(frame) != len(outcomes) or len(frame) != len(dates) or not frame.index.is_unique:
+        raise ValueError('Unexpected validation lengths')
+    start = datetime(2008, 9, 26)
+    days = {(start+timedelta(days=i)).date().isoformat():dict(records=0, failures=0)
+            for i in range(10)}
+    for day, failed in zip(dates, outcomes):
+        if day not in days or failed not in (0,1):
+            raise ValueError('Unexpected validation period or outcome')
+        days[day]['records'] += 1
+        days[day]['failures'] += int(failed)
+    selected = frame[sensors]
+    present = selected.notna().astype('int64')
+    counts = present.T.dot(present)
+    corr = selected.corr(method='pearson', min_periods=20)
+    cells = []
+    for i,left in enumerate(sensors):
+        for right in sensors[:i]:
+            n = int(counts.loc[left,right])
+            value = float(corr.loc[left,right])
+            valid = n >= 20 and math.isfinite(value) and abs(value) <= 1.000001
+            cells.append(dict(left=left,right=right,n=n,r=round(max(-1,min(1,value)),4) if valid else None))
+    return dict(days=[dict(date=d,**v) for d,v in days.items()], sensors=sensors, pairs=cells)
+
+
+@lru_cache(maxsize=1)
+def _process_insights():
+    from machine_learning.secom_api import export
+    # Phase 31 symlinks local/ to the original model directory on this VM.
+    root = LOCAL.resolve().parents[2]
+    try:
+        labels = export.read_source('secom_labels.data',root)
+        rows = export.read_source('secom.data',root)
+        _, (frame, outcomes) = export.development_split(labels,rows)
+        if len(frame)!=235 or sum(outcomes)!=17:
+            raise ValueError('Unexpected validation totals')
+        dates = [datetime.strptime(labels[i].split(maxsplit=1)[1].strip().strip('"').split()[0],
+                                   '%d/%m/%Y').date().isoformat() for i in frame.index]
+        return summarize_validation(frame,outcomes,dates)
+    except (OSError, ValueError, KeyError, IndexError, TypeError):
+        return None
 
 
 def attach(app, source):
@@ -47,7 +95,8 @@ def attach(app, source):
         except (OSError, KeyError, TypeError, ValueError) as exc:
             raise HTTPException(503, "Run python -m data_engineering.secom_handoff against this server.") from exc
         return {"scope": "historical_validation", "source": saved["source"],
-                "queues": queues, "metrics": meta["validation"]}
+                "queues": queues, "metrics": meta["validation"],
+                "process_insights": _process_insights()}
 
     app.openapi_schema = None
     return app

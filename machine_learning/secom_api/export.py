@@ -18,8 +18,8 @@ EXPECTED = {
 }
 
 
-def read_source(name):
-    content = (ROOT / "data/raw/secom" / name).read_bytes()
+def read_source(name, root=None):
+    content = ((root or ROOT) / "data/raw/secom" / name).read_bytes()
     if sha256(content).hexdigest() != EXPECTED[name]:
         raise ValueError(f"Unexpected {name} hash. Restore the original Phase 6 files.")
     return content.decode("utf-8-sig").splitlines()
@@ -28,6 +28,10 @@ def read_source(name):
 def development():
     labels = read_source("secom_labels.data")
     rows = read_source("secom.data")
+    return development_split(labels, rows)
+
+
+def development_split(labels, rows):
     stamps = pd.Series([s.strip().split(maxsplit=1)[1].strip('"') for s in labels])
     t = pd.to_datetime(stamps, format="%d/%m/%Y %H:%M:%S", errors="coerce")
     t = t.fillna(pd.to_datetime(stamps, format="%d/%m/%Y %H:%M", errors="coerce"))

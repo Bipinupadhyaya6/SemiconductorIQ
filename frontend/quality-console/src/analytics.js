@@ -26,6 +26,14 @@ export function reportRows(s){
  rows.push(['model',r.name,k==='n'?'selected':k,r[k]??'',k==='hits'||k==='n'?'records':'%'])
  for(const r of s.d.flagged)rows.push(['sensor',r.sensor,'median shift',r.shift_iqr??'','IQR'],['sensor',r.sensor,'missing change',r.missing_change_pp,'percentage points'])
  for(const r of people)for(const k of ['done','pending','last'])rows.push(['latest review',cell(r.name),k,r[k],k==='last'?'UTC':'records'])
+ const evidence=checkedProcess(s)
+ if(evidence){
+  for(const day of evidence.days)rows.push(['day',day.date,'records',day.records,'records'],['day',day.date,'failures',day.failures,'records'],['day',day.date,'failure rate',rate(day.failures,day.records)??'','%'])
+  for(const pair of evidence.pairs){
+   const label=pair.left+' / '+pair.right
+   rows.push(['pair',label,'observations',pair.n,'records'],['pair',label,'Pearson',pair.r??'','r'])
+  }
+ }
  return rows
 }
 export function analysis(s){
@@ -39,6 +47,7 @@ export function analysis(s){
  <section class="card padded axHero"><div><small>SECOM / ${safe(s.version)}</small><h2>${models[2].hits} <span>of ${m.failures} failures found</span></h2>
  Both lists selected ${q.unique_reviews} distinct records. ${m.missed_by_both} failures went undetected.</div>
  <div class="axDial" style="--fill:${rate(models[2].hits,m.failures)||0}%"><b>${pct(models[2].Recall)}</b></div></section>
+ ${processPanel(s)}
  <section class="card padded"><div class="axHead"><h2>Model comparison</h2>${tabs('measure',['Recall','Precision','Workload'],metric)}</div>
  <p>${metric} · ${{Recall:'Share of known failures selected',Precision:'Share of selected records that failed',Workload:'Share of all validation records selected'}[metric]}</p>
  ${models.map((r,i)=>`<div class="axBar"><div>${r.name}<small>${r.hits} failures in ${r.n} selections</small></div><div><i style="width:${r[metric]||0}%;background:${['#a5cb46','#65bfbe','#ad91f5'][i]}"></i></div><strong>${pct(r[metric])}</strong></div>`).join('')}
@@ -52,4 +61,75 @@ export function analysis(s){
  <section class="card padded"><div class="axHead"><h2>Reviewer activity</h2><strong>${journal?done+' / '+q.unique_reviews+' reviewed':'History unavailable'}</strong></div>
  ${journal?`<p>${q.unique_reviews-done} pending, including ${q.unique_reviews-journal.items.length} without a saved decision. Only the latest revision of each record counts. Earlier names may be self-entered.</p>`:''}
  ${people.length?`<div class="axScroll"><table><thead><tr><th>Reviewer</th><th>Reviewed</th><th>Marked pending</th><th>Last saved (UTC)</th></tr></thead><tbody>${people.map(p=>`<tr><td>${safe(p.name)}</td><td>${p.done}</td><td>${p.pending}</td><td>${safe(p.last.slice(0,16).replace('T',' '))}</td></tr>`).join('')}</tbody></table></div>`:journal?'<p>No saved decisions for this batch yet.</p>':'<p>Use the full server to see team activity.</p>'}</section></div>`
+}
+
+function checkedProcess(s){
+ const p=s.process
+ if(!p||!Array.isArray(p.days)||!Array.isArray(p.pairs)||!Array.isArray(p.sensors))return null
+ const count=x=>Number.isInteger(x)&&x>=0&&x<=s.q.records
+ if(p.days.length!==10||!p.days.every((d,i)=>d&&d.date===new Date(Date.UTC(2008,8,26+i)).toISOString().slice(0,10)&&count(d.records)&&count(d.failures)&&d.failures<=d.records))return null
+ if(p.days.reduce((a,d)=>a+d.records,0)!==s.q.records||p.days.reduce((a,d)=>a+d.failures,0)!==s.m.failures)return null
+ const ids=p.sensors
+ if(ids.length!==8||new Set(ids).size!==8||!ids.every(id=>typeof id==='string'&&/^sensor_[0-9]{3}$/.test(id)))return null
+ if(p.pairs.length!==28||!p.pairs.every(x=>x&&ids.includes(x.left)&&ids.includes(x.right)&&ids.indexOf(x.left)>ids.indexOf(x.right)&&count(x.n)&&(x.r===null||(x.n>=20&&Number.isFinite(x.r)&&Math.abs(x.r)<=1))))return null
+ return new Set(p.pairs.map(x=>x.left+x.right)).size===28?p:null
+}
+
+function schematic(s){
+ const filter=s.wafer36||'All',found=s.m.failures-s.m.missed_by_both
+ const groups=[['Found',found,'#c4fa51'],['Missed',s.m.missed_by_both,'#ff9566'],['Passed',s.q.records-s.m.failures,'#393d41']]
+ let pos=0,rects=''
+ for(const [y,n] of [7,11,13,15,15,15,17,17,17,17,17,15,15,15,13,11,5].entries()){
+  for(let x=0;x<n;x++){
+   const index=(pos++*89)%235
+   const [name,,color]=groups[index<found?0:index<s.m.failures?1:2]
+   rects+=`<rect x="${110+(x-(n-1)/2)*12-5}" y="${9+y*12}" width="10" height="10" rx="1.6" fill="${color}" opacity="${filter==='All'||filter===name?1:.14}"/>`
+  }
+ }
+ return `<section class="card padded"><div class="axHead"><h2>Failure coverage</h2><button class="text" data-act="wafer36:All">Show all</button></div>
+ <p>Simulated wafer layout · Historical counts</p><div class="w36">
+ <svg viewBox="0 0 220 220" role="img" aria-label="Schematic of 235 records, ${found} failures selected and ${s.m.missed_by_both} missed"><circle cx="110" cy="110" r="109" fill="#0b0c0e" stroke="#62666a"/>${rects}</svg>
+ <div>${groups.map(([name,n,color])=>`<button data-act="wafer36:${name}" aria-pressed="${filter===name}"><i style="background:${color}"></i>${name}<b>${n}</b></button>`).join('')}</div></div>
+ <small>Found means selected by either model. Passed includes all passing records. Positions are illustrative. SECOM provides no die coordinates.</small></section>`
+}
+
+function trendPanel(p,s){
+ const mode=s.display36||'Rate',pick=s.window36||'All'
+ const value=d=>mode==='Rate'?rate(d.failures,d.records):d.records?d.failures:null
+ const peak=Math.max(1,...p.days.map(d=>value(d)??0))
+ const chosen=p.days.find(d=>d.date===pick)||{records:s.q.records,failures:s.m.failures}
+ return `<section class="card padded"><div class="axHead"><h2>Daily failures</h2>${tabs('display36',['Rate','Count'],mode)}</div>
+ <p aria-live="polite">${safe(chosen.date||'Entire period')} · ${chosen.failures} failures in ${chosen.records} records · ${pct(rate(chosen.failures,chosen.records))}</p>
+ <div class="trend36">${p.days.map(d=>{
+  const val=value(d),label=mode==='Rate'?pct(val):val??'—'
+  return `<button data-act="day36:${d.date}" aria-pressed="${pick===d.date}" aria-label="${d.date}, ${d.failures} failures in ${d.records} records"><b>${label}</b><span><i style="height:${100*(val??0)/peak}%"></i></span><small>${d.date.slice(5).replace('-','/')}</small></button>`
+ }).join('')}</div><div class="axHead"><small>2008 · First and last days are partial. — means no records.</small><button class="text" data-act="day36:All">Reset date</button></div></section>`
+}
+
+function matrix(p,selected){
+ const idx=selected??0,pair=p.pairs[idx]||p.pairs[0]
+ const number=x=>x==null?'—':x.toFixed(2)
+ const cells=p.sensors.map(a=>`<b>${a.slice(-3)}</b>`+p.sensors.map(b=>{
+  if(a===b)return '<span>·</span>'
+  const i=p.pairs.findIndex(x=>(x.left===a&&x.right===b)||(x.left===b&&x.right===a))
+  const {r,n}=p.pairs[i]
+  return `<button data-act="pair36:${i}" aria-label="${a} and ${b}, r ${number(r)}, n ${n}" aria-pressed="${idx===i}" style="background:rgba(${r<0?'242,134,89':'158,211,58'},${r==null?0:.08+.46*Math.abs(r)})">${number(r)}</button>`
+ }).join('')).join('')
+ return `<section class="card padded"><div class="axHead"><h2>Sensor correlations</h2><small>Full validation period · Pearson r</small></div>
+ <p>Eight sensors from saved case evidence. Select a pair to inspect the shared readings.</p>
+ <div class="mxWrap36"><div class="mx36"><span></span>${p.sensors.map(id=>`<b>${id.slice(-3)}</b>`).join('')}${cells}</div></div>
+ <p class="pair36" aria-live="polite">${pair.left} × ${pair.right} · ${pair.r===null?'Unavailable':'r = '+pair.r.toFixed(4)} · ${pair.n} paired readings</p>
+ <small>Orange indicates negative correlation and lime indicates positive correlation. Missing readings are excluded per pair. A dash means fewer than 20 paired readings or undefined correlation. Correlation alone cannot identify a cause.</small></section>`
+}
+
+export function processPanel(s){
+ if(s.q.records!==235||s.m.failures!==17||s.preview)return ''
+ const p=checkedProcess(s)
+ const cases=(s.cases||[]).filter(c=>/^secom-[0-9]{6}$/.test(c.record_id))
+ return `<div id="process36"><div class="split36">${schematic(s)}
+ ${p?trendPanel(p,s):'<section class="card padded"><h2>Daily failures and correlations unavailable</h2><p>Check the original SECOM files on the server. Other saved reports remain available.</p></section>'}</div>
+ ${cases.length?`<section class="card padded"><div class="axHead"><h2>Investigate selected failures</h2><small>Saved evidence · Human review</small></div>
+ <p>Known failures selected by both models · ${s.m.shared??0}. Compare input effects and check the measurement history before assigning a cause.</p>
+ <div class="cases36">${cases.map(c=>`<div><button class="text" data-act="case:${c.record_id}">${c.record_id} ↗</button><small>Ranks · Classifier ${safe(c.classifier_rank)} / Isolation ${safe(c.isolation_rank)}</small><button class="outline" data-act="ask:${c.record_id}">Ask IQ</button></div>`).join('')}</div></section>`:''}
+ ${p?matrix(p,s.pair36):''}</div>`
 }
