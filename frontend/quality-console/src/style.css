@@ -559,3 +559,17 @@ footer .text:hover{color:var(--link)}
 .sim37 td i{display:block;background:currentColor;height:100%;border-radius:6px}
 @media(max-width:570px){.sim37 table{min-width:0;font-size:12px}.sim37 th,.sim37 td{padding:10px 3px;white-space:normal}.sim37 th:first-child{width:25%}}
 @media print{.sim37 input,.sim37 label,.sim37 input+.axHead{display:none}.sim37 table{min-width:0}}
+
+.lab41{min-width:0}
+.lab41 .controls41,.lab41 .split41{display:grid;grid-template-columns:minmax(0,2fr) minmax(90px,1fr);gap:16px}
+.lab41 .split41{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lab41 select{display:block;width:100%;padding:12px;background:var(--card);border:1px solid var(--edge);border-radius:12px;margin-top:6px}
+.lab41 option{background:var(--bg);color:var(--fg)}
+.lab41 .split41>div{background:var(--tint);padding:18px;border-radius:16px}
+.lab41 .metric41{display:flex;justify-content:space-between;margin-top:10px}
+.lab41 meter{display:block;width:100%;height:13px;accent-color:var(--ink41,var(--link))}
+.lab41 meter::-webkit-meter-optimum-value{background:var(--ink41,var(--link))}
+.lab41 svg{display:block;width:100%;max-width:540px;height:auto;margin:auto;fill:currentColor;font:10px Inter,sans-serif}
+.lab41 summary{cursor:pointer;color:var(--link);margin-top:18px}
+.lab41 h3{margin:22px 0 12px}
+@media(max-width:580px){.lab41 .controls41,.lab41 .split41{grid-template-columns:minmax(0,1fr)}}

@@ -51,6 +51,7 @@ export function analysis(s){
  Both lists selected ${q.unique_reviews} distinct records. ${m.missed_by_both} failures went undetected.</div>
  <div class="axDial" style="--fill:${rate(models[2].hits,m.failures)||0}%"><b>${pct(models[2].Recall)}</b></div></section>
  ${budgetPanel(s)}
+ ${experimentPanel(s)}
  ${processPanel(s)}
  <section class="card padded"><div class="axHead"><h2>Model comparison</h2>${tabs('measure',['Recall','Precision','Workload'],metric)}</div>
  <p>${metric} · ${{Recall:'Share of known failures selected',Precision:'Share of selected records that failed',Workload:'Share of all validation records selected'}[metric]}</p>
@@ -190,4 +191,60 @@ function budgetPanel(s){
  <div id="results37" aria-live="polite">${budgetResults(s)}</div>
  <p>Merged ranks take the classifier first at each rank, then Isolation Forest, skipping duplicates. Random values are averages for uniform sampling without replacement.</p>
  <small>Full validation period · 17 known failures · Changing the budget leaves the review queue unchanged.</small></section>`
+}
+
+// Fixed historical aggregates. Phase 38 uses the Windows rerun, not the Linux refit.
+// Columns: label, hits at 10/23/40, average precision, Phase 40 Jaccard at 23.
+export const experiments41=[
+ ['40 · ThreeWay',[0,2,5],.0968,.834],
+ ['40 · RRF10',[1,1,4],.1030,.857],
+ ['40 · RRF60',[1,2,4],.1062,.841],
+ ['40 · DriftScreen',[0,3,5],.0992,.616],
+ ['40 · Classifier',[1,2,3],.1010,null],
+ ['40 · Isolation Forest',[1,3,4],.0949,null],
+ ['39 · Raw',[0,2,4],.0792,null],
+ ['39 · Missing indicators',[0,1,2],.0738,null],
+ ['39 · Sensor products',[1,1,3],.0828,null],
+ ['39 · DriftScreen',[0,3,5],.0992,null],
+ ['39 · Combined features',[0,1,3],.0723,null],
+ ['38 · XGBoost',[0,1,2],.0793,null],
+ ['38 · LightGBM',[0,2,2],.0782,null],
+ ['38 · Rank blend',[0,1,2],.0786,null],
+ ['38 · Weighted XGBoost',[0,1,3],.0763,null],
+ ['38 · Weighted LightGBM',[0,2,4],.0792,null],
+ ['38 · Weighted blend',[0,1,3],.0774,null]
+]
+const base41=['Merged',[0,2,4],.0951,null], points41=[10,23,40]
+function experimentPanel(s){
+ if(s.preview||s.q.records!==235||s.m.failures!==17||s.version!=='secom-review-v1')return ''
+ const select=(id,label,items,index)=>`<label>${label}<select id="${id}">${items.map((x,i)=>
+  `<option ${i===index?'selected':''}>${x}</option>`).join('')}</select></label>`
+ return `<section class="card padded lab41"><small>OFFLINE EXPERIMENTS · PHASES 38–40</small>
+ <h2>Model comparison lab</h2>
+ <p>Historical SECOM snapshot · 235 records · 17 failures. Compare against the Phase 37 merged queue. These controls leave production predictions unchanged.</p>
+ <div class="controls41">${select('strategy41','Phase and strategy',experiments41.map(r=>r[0]),s.experiment41??0)}
+ ${select('point41','Reviews',points41,s.point41??2)}</div>
+ <div id="results41" aria-live="polite">${experimentResults(s)}</div>
+ <details><summary>How to read these results</summary>
+ <p>Phase 38 uses the Windows rerun. Phases 39 and 40 use seed 42. Training folds selected weighted XGBoost, Missing indicators and ThreeWay respectively. AP summarizes the full ranking. Phase 40 breaks ties by source ID. Earlier AP calculations group tied scores.</p>
+ <p>Phase 40 stability measures average overlap of the first 23 records across five DriftScreen seeds using intersection divided by union. Fixed rankings are excluded. All runs reuse historical validation data. Fresh labeled batches are needed to confirm any gain.</p></details></section>`
+}
+export function experimentResults({experiment41=0,point41=2}={}){
+ const row=experiments41[experiment41], k=points41[point41]
+ if(!row||!k)return ''
+ const diff=row[1][point41]-base41[1][point41]
+ const line=(r,color,dash)=>`<polyline points="${r[1].map((n,i)=>`${20+(points41[i]-10)*10},${116-n*18}`).join(' ')}" fill="none" stroke="${color}" stroke-width="3" stroke-dasharray="${dash}"/>`
+ const values=(r,color)=>`<div><b style="color:${color}">${r[0]}</b>
+ <p>${r[1][point41]} found · ${17-r[1][point41]} missed</p>
+ ${[['Precision',r[1][point41]/k],['Recall',r[1][point41]/17],['AP',r[2]]].map(([label,value])=>
+ `<div class="metric41">${label}<strong>${label==='AP'?value.toFixed(4):pct(value*100)}</strong></div><meter min="0" max="1" value="${value}" aria-label="${r[0]} ${label}" style="--ink41:${color}"></meter>`).join('')}</div>`
+ return `<h3>${diff===0?'Same number of failures found':Math.abs(diff)+(diff>0?' more':' fewer')+' failure'+(Math.abs(diff)===1?'':'s')+' found'} at ${k} reviews</h3>
+ <div class="split41">${values(row,'var(--link)')}${values(base41,'var(--fg)')}</div>
+ <h3>Failures found by review budget</h3>
+ <svg viewBox="0 0 340 144" role="img" aria-label="Failures found at 10, 23 and 40 reviews. Selected strategy ${row[1].join(', ')}. Merged ${base41[1].join(', ')}.">
+ ${[0,2,4,6].map(n=>`<path d="M20 ${116-n*18}h300" stroke="currentColor" opacity=".15"/><text x="3" y="${120-n*18}">${n}</text>`).join('')}
+ ${line(row,'var(--link)','none')}${line(base41,'currentColor','5 5')}
+ ${points41.map((n,i)=>`<text x="${20+(n-10)*10}" y="137" text-anchor="middle" font-weight="${n===k?700:400}">${n}</text>`).join('')}</svg>
+ <small>Solid · selected ${row[1].join(' / ')} &nbsp; Dashed · merged 0 / 2 / 4. Lines connect measured budgets only.</small>
+ ${row[3]==null?'':`<p>Queue stability at 23 reviews · ${pct(row[3]*100)} mean overlap</p><meter aria-label="Mean Jaccard overlap" value="${row[3]}"></meter>`}`
 }

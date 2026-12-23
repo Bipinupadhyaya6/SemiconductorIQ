@@ -117,3 +117,28 @@ test('Reject unavailable, inconsistent, preview and nonmonotonic results',()=>{
   assert.equal(budgetScenario({...scenario,...patch}),null)
  }
 })
+
+import {experiments41,experimentResults} from '../src/analytics.js'
+test('Lab is scoped to the historical model and shows the measured baseline',()=>{
+ const state={...s,version:'secom-review-v1'}
+ assert.match(analysis(state),/1 more failure found at 40 reviews/)
+ assert.doesNotMatch(analysis({...state,preview:true}),/Model comparison lab/)
+ assert.doesNotMatch(analysis(s),/Model comparison lab/)
+ assert.match(experimentResults({point41:1}),/Same number of failures found at 23/)
+ assert.match(experimentResults(),/83.4% mean overlap/)
+ assert.doesNotMatch(experimentResults({experiment41:6}),/mean overlap/)
+})
+test('All historical strategies use the correct review and failure denominators',()=>{
+ assert.equal(experiments41.length,17)
+ experiments41.forEach(([label,hits,ap],experiment41)=>{
+  assert.ok(hits[0]<=hits[1]&&hits[1]<=hits[2]&&hits[2]<=17)
+  ;[10,23,40].forEach((k,point41)=>{
+   const html=experimentResults({experiment41,point41})
+   assert.ok(html.includes(label))
+   assert.ok(html.includes(hits[point41]+' found · '+(17-hits[point41])+' missed'))
+   assert.ok(html.includes((100*hits[point41]/k).toFixed(1)+'%'))
+   assert.ok(html.includes((100*hits[point41]/17).toFixed(1)+'%'))
+   assert.ok(html.includes(ap.toFixed(4)))
+  })
+ })
+})
