@@ -248,3 +248,61 @@ export function experimentResults({experiment41=0,point41=2}={}){
  <small>Solid · selected ${row[1].join(' / ')} &nbsp; Dashed · merged 0 / 2 / 4. Lines connect measured budgets only.</small>
  ${row[3]==null?'':`<p>Queue stability at 23 reviews · ${pct(row[3]*100)} mean overlap</p><meter aria-label="Mean Jaccard overlap" value="${row[3]}"></meter>`}`
 }
+
+// Phase 42. Only the largest saved effects are available for each case.
+const num42=(x,places=5)=>{
+ if(!Number.isFinite(x))return 'Unavailable'
+ if(x===0)return '0'
+ const value=Math.abs(x)
+ return (x<0?'−':'+')+(value<10**-places?value.toExponential(2):value.toFixed(places))
+}
+function evidence42(e,other,scale){
+ const sensor=/^sensor_[0-9]{3}$/.test(e.input)
+ const peer=sensor?other.effects.find(x=>x.input===e.input):null
+ const drift=sensor&&e.drift?.sensor===e.input?e.drift:null
+ const value=e.contribution
+ const flags=[peer?'Both models':'',sensor&&e.imputed===true?'Imputed':'',drift?'Drift flag':''].filter(Boolean)
+ const status=!sensor?'Derived feature':e.imputed===true?'Missing reading replaced during preprocessing':
+  e.imputed===false?'Observed reading':'Reading status unavailable'
+ const se=Number.isFinite(e.standard_error)&&e.standard_error>=0?e.standard_error:null
+ const hint=!sensor?'Inspect the underlying measurements and missing data.':
+  e.imputed===true?'Verify collection logs before interpreting this feature.':
+  drift?'Compare collection coverage and calibration records across periods.':
+  'Compare this measurement with nearby records and equipment logs.'
+ return `<details class="input42"><summary>
+ <span class="line42"><b>${safe(e.input)}</b><strong>${num42(value)}</strong></span>
+ <span class="axis42" aria-hidden="true"><i class="${value<0?'down42':'up42'}" style="width:${Math.abs(value)/scale*50}%"></i></span>
+ <span class="tags42">${value>0?'Raises score':value<0?'Lowers score':'Zero effect'}${flags.map(x=>' · '+x).join('')}</span></summary>
+ <div class="context42"><b>${status}</b>
+ <p>SHAP sampling standard error · ${se===null?'Unavailable':se===0?'0':se.toPrecision(3)}</p>
+ ${peer?`<p>${safe(other.model)} also lists this sensor · ${num42(peer.contribution)} on its own score scale.</p>`:''}
+ ${drift?`<p>Validation vs training · population drift</p>
+ <div>Median shift · ${num42(drift.shift_iqr,2)}${Number.isFinite(drift.shift_iqr)?' IQR':''}</div>
+ <div>Missing rate change · ${num42(drift.missing_change_pp,2)}${Number.isFinite(drift.missing_change_pp)?' percentage points':''}</div>`:''}
+ <p>${hint}</p></div></details>`
+}
+
+export function explanationPanel(report,preview=false){
+ const models=report?.models
+ if(!Array.isArray(models)||models.length!==2||!models.every(m=>m&&Number.isFinite(m.score)&&
+  Number.isFinite(m.background)&&Number.isInteger(m.rank)&&m.rank>0&&Array.isArray(m.effects)&&
+  m.effects.length&&m.effects.every(e=>typeof e?.input==='string'&&Number.isFinite(e.contribution))))
+  return '<p class="notice">Complete model effects unavailable for this case.</p>'
+ return `<section class="explain42"><div class="card padded">
+ <small>${preview?'ILLUSTRATIVE PREVIEW':'SAVED SHAP ESTIMATES'} · ${safe(report.record_id??'')}</small>
+ <h2>What moved each score?</h2>
+ <p>Open an input to inspect its evidence. Bars show the largest saved effects, scaled separately for each model. Left lowers the score and right raises it.</p>
+ <small>Drift describes the validation population. It cannot establish a cause for this record.</small></div>
+ <div class="panels42">${models.map((m,i)=>{
+  const sorted=[...m.effects].sort((a,b)=>Math.abs(b.contribution)-Math.abs(a.contribution))
+  const scale=Math.abs(sorted[0].contribution)||1
+  const net=m.score-m.background
+  const rest=net-sorted.reduce((sum,e)=>sum+e.contribution,0)
+  return `<article class="card padded"><div class="line42"><h2>${safe(m.model)}</h2><b>Rank ${m.rank}</b></div>
+  <div class="stats42"><div>Background<b>${m.background.toFixed(5)}</b></div>
+  <div>Net change<b>${num42(net)}</b></div><div>Score<b>${m.score.toFixed(5)}</b></div></div>
+  ${sorted.map(e=>evidence42(e,models[1-i],scale)).join('')}
+  <p>Other effects · ${num42(Math.abs(rest)<1e-12?0:rest)}</p>
+  <small>Calculated balance after subtracting the displayed effects from the net change. Includes rounding.</small></article>`
+ }).join('')}</div></section>`
+}
