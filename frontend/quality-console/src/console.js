@@ -3,7 +3,7 @@ import {archive} from './history.js'
 import {upload} from './upload.js'
 import {chat} from './assistant.js'
 import {replay} from './replay.js'
-import {analysis,reportRows,processPanel,budgetResults,experimentResults} from './analytics.js'
+import {analysis,reportRows,processPanel,budgetResults,experimentResults,explanationPanel} from './analytics.js'
 import {access,team} from './session.js'
 import {readJournal, editor} from './journal.js'
 import {motion} from './motion.js'
@@ -155,8 +155,7 @@ function workspace(root,api,user){
  }
  function investigations(){
  return `<div class="casebar">${data.cases.map(k=>`<button class="card ${caseId===k.record_id?'selected':''}" data-act="case:${k.record_id}"><strong class="mono">${k.record_id}</strong>${badge(group(find(k.record_id)))}</button>`).join('')}</div>
- ${report?`<div class="two">${report.models.map(s=>`<section class="card padded"><div class="between"><h2>${esc(s.model)}</h2><strong>Rank ${s.rank}</strong></div>
- <p>Score ${fmt(s.score)} · Background mean ${fmt(s.background)}</p>${effects(s.effects)}<small>Negative values lower the score · Positive values raise it</small></section>`).join('')}</div>
+ ${report?`${explanationPanel(report,data.preview)}
  <section class="card padded"><div class="between"><h2>Investigation checklist</h2>${data.ai_configured?btn('ai','Prioritize with local AI'):''}</div>
  <p>${esc(report.message)}</p>${report.checks.map(k=>`<div class="check"><strong>${esc(k.action)}</strong><p>${esc(k.evidence)}</p></div>`).join('')}
  <div class="notice">Cause unconfirmed. Feature effects explain model scores. Confirm any physical cause with independent evidence.</div></section>`:caseError?`<section class="card padded">${esc(caseError)} ${btn('case:'+caseId,'Retry')}</section>`:empty('Loading saved evidence…')}`

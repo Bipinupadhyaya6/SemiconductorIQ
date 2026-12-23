@@ -142,3 +142,37 @@ test('All historical strategies use the correct review and failure denominators'
   })
  })
 })
+
+import {explanationPanel} from '../src/analytics.js'
+const case42={record_id:'secom-001304',models:[
+ {model:'Classifier',rank:8,score:.24,background:.1,effects:[
+  {input:'mean_abs_z',contribution:-.02,imputed:null},
+  {input:'sensor_059',contribution:.12,standard_error:.001,imputed:true,
+   drift:{sensor:'sensor_059',shift_iqr:null,missing_change_pp:-12.5}}]},
+ {model:'Isolation Forest',rank:12,score:.4,background:.4,effects:[
+  {input:'sensor_059',contribution:0,standard_error:0,imputed:false}]}]}
+test('Case effects have separate scales, signed balance and shared evidence',()=>{
+ const html=explanationPanel(case42)
+ assert.match(html,/Other effects · \+0.04000/)
+ assert.match(html,/Both models · Imputed · Drift flag/)
+ assert.match(html,/Median shift · Unavailable/)
+ assert.match(html,/−12.50 percentage points/)
+ assert.match(html,/Derived feature/)
+ assert.match(html,/Zero effect/)
+ assert.match(html,/width:50%/)
+ assert.doesNotMatch(html,/NaN|Infinity/)
+ assert.equal(case42.models[0].effects[0].input,'mean_abs_z')
+})
+test('Case explanations fail closed on missing and invalid effects',()=>{
+ const report=structuredClone(case42)
+ report.models[0].effects[0].contribution=NaN
+ assert.match(explanationPanel(report),/unavailable/)
+ assert.match(explanationPanel(null),/unavailable/)
+})
+test('Illustrative evidence is labelled and unsafe names escaped',()=>{
+ const report=structuredClone(case42)
+ report.models[0].effects[0].input='<script>'
+ const html=explanationPanel(report,true)
+ assert.match(html,/ILLUSTRATIVE PREVIEW/)
+ assert.doesNotMatch(html,/<script>/)
+})
