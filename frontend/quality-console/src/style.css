@@ -613,3 +613,8 @@ footer .text:hover{color:var(--link)}
  .paper43 .row43{border-top:1px solid #bbb;padding:6pt 0;break-inside:avoid}
  .paper43 strong,.paper43 .scores43{font-weight:bold}
 }
+
+.tools44{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:16px;font-size:14px;color:var(--muted)}
+main:has(.casebar) .heading{flex-wrap:wrap}
+main:has(.casebar) .actions{max-width:100%}
+@media print{.tools44{display:none!important}}

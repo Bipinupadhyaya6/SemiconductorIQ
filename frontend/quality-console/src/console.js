@@ -20,6 +20,14 @@ const tool=(act,name,icon)=>`<button class="icon" aria-label="${name}" title="${
 const badge=g=>`<span class="badge ${g}"><i class="dot ${g}"></i>${names[g]}</span>`
 const bar=(n,m,key)=>`<span class="bar"><i class="${key}" style="width:${Math.min(100,Math.max(0,n/m*100))}%"></i></span>`
 const empty=t=>`<p class="empty">${t}</p>`
+export function caseActions(id,report){
+ if(!/^secom-[0-9]{6}$/.test(id)||report?.record_id!==id)return ''
+ return btn('ask:'+id,'✦ Ask IQ about case')+btn('print','Print case / PDF','','primary')
+}
+export function toggleEvidence(rows){
+ const expand=rows.some(row=>!row.open)
+ for(const row of rows)row.open=expand
+}
 function storage(key,v){try{if(v!==undefined)localStorage.setItem(key,v);return localStorage.getItem(key)}catch{return null}}
 function download(name,rows){
  const csv=rows.map(row=>row.map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(',')).join('\r\n')
@@ -91,7 +99,7 @@ function workspace(root,api,user){
  if(page==='upload')return '<div class="heading"><div><h1>Batch prediction</h1><div class="subtitle">'+help.upload+'</div></div>'+btn('go:archive','Batch history')+'</div>'
  return `<div class="heading"><div><h1>${titles[page]}</h1><div class="subtitle">${help[page]} ${data.preview?btn('about','Preview data','','preview'):''}</div></div>
  <div class="actions">
- ${page==='cases'&&report&&report.record_id===caseId?btn('print','Print case / PDF','','primary'):''}
+ ${page==='cases'?caseActions(caseId,report):''}
  ${page==='drift'?btn('go:replay','Alert center','bell','primary'):''}${page==='analytics'?btn('ask','✦ Ask IQ')+btn('report','Export CSV','export')+btn('print','Print / PDF','','primary'):''}
  ${['overview','queue','drift'].includes(page)?btn('export','Export CSV','export','primary'):btn('refresh','Refresh','reset')}</div></div>`
  }
@@ -155,8 +163,9 @@ function workspace(root,api,user){
  return arr.map(e=>`<div class="effect"><span class="mono">${esc(e.input)}</span><div><i style="${e.contribution<0?'right:50%;background:var(--amber)':'left:50%;background:var(--a)'};width:${Math.abs(e.contribution)*50/max}%"></i></div><span>${signed(e.contribution,p)}</span></div>`).join('')
  }
  function investigations(){
- return `<div class="casebar">${data.cases.map(k=>`<button class="card ${caseId===k.record_id?'selected':''}" data-act="case:${k.record_id}"><strong class="mono">${k.record_id}</strong>${badge(group(find(k.record_id)))}</button>`).join('')}</div>
+ return `<div class="casebar">${data.cases.map(k=>`<button aria-pressed="${caseId===k.record_id}" class="card ${caseId===k.record_id?'selected':''}" data-act="case:${k.record_id}"><strong class="mono">${k.record_id}</strong>${badge(group(find(k.record_id)))}</button>`).join('')}</div>
  ${report?`${casePrintout(report,caseId,data.model.model_version,data.preview)}
+ <div class="tools44"><span>Evidence · ${esc(caseId)}</span><button class="outline" data-act="toggle44">Expand all inputs</button></div>
  ${explanationPanel(report,data.preview)}
  <section class="card padded"><div class="between"><h2>Investigation checklist</h2>${data.ai_configured?btn('ai','Prioritize with local AI'):''}</div>
  <p>${esc(report.message)}</p>${report.checks.map(k=>`<div class="check"><strong>${esc(k.action)}</strong><p>${esc(k.evidence)}</p></div>`).join('')}
@@ -188,7 +197,8 @@ function workspace(root,api,user){
  }
  if(loading||error){root.innerHTML=`<main class="loading"><section class="card padded"><img src="${chip}" width="42" alt=""><h2>${error?'Cannot load the review data':'Loading SemiconductorIQ…'}</h2>${error?`<p>${esc(error)}</p><p>Check the Phase 14 API and its saved reports.</p>${btn('refresh','Try again','reset','primary')}${user.role==='admin'?btn('admin','Admin control center'):''}`:''}</section></main>`;animate();return}
  const body={archive:()=>'<section id="archive"></section>',upload:()=>'<section id="batchUpload"></section>',replay:()=>'<section id="replay"></section>',overview:()=>metrics()+`<div class="visuals">${lines(choices(),hidden,limit)}${wafer(rows,q.records)}</div>`+queue(),queue,cases:investigations,drift,models,analytics:()=>analysis(summary()),data:dataset,guide}
- root.innerHTML=`<div class="shell ${mobile?'mobile':''}"><div class="main">${top()}<main>${heading()}${body[page]()}${footer()}${['upload','archive','analytics'].includes(page)?'':'<button class="askIQ" data-act="ask" aria-label="Ask IQ about validation"><span>✦</span> Ask IQ</button>'}</main></div></div><dialog id="dialog" aria-labelledby="dialogtitle"></dialog>`
+ root.innerHTML=`<div class="shell ${mobile?'mobile':''}"><div class="main">${top()}<main>${heading()}${body[page]()}${footer()}${['upload','archive','analytics','cases'].includes(page)?'':'<button class="askIQ" data-act="ask" aria-label="Ask IQ about validation"><span>✦</span> Ask IQ</button>'}</main></div></div><dialog id="dialog" aria-labelledby="dialogtitle"></dialog>`
+ if(page==='cases')syncEvidence()
  if(page==='archive'&&canScore())detach=archive(by('archive'),download)
  if(page==='upload'&&canScore())detach=upload(by('batchUpload'),download,data.model.model_version)
  if(page==='replay')detach=replay(by('replay'),d.flagged,user.username,data.model.model_version,data.preview)
@@ -272,6 +282,12 @@ function workspace(root,api,user){
  }
  if(by('dialog')?.open)by('dialog').close()
  switch(action){
+ case 'toggle44':{
+  const rows=[...root.querySelectorAll('.explain42 details.input42')]
+  toggleEvidence(rows)
+  syncEvidence()
+  return
+ }
  case 'admin':if(user.role==='admin'){mobile=false;caseVersion++;page='admin';render();window.scrollTo(0,0)}return
  case 'exitadmin':page='overview';return load()
  case 'day36': case 'pair36': case 'display36': case 'wafer36': {
@@ -331,6 +347,16 @@ function workspace(root,api,user){
  const el=e.target.closest('[data-act]')
  if(el)act(el.dataset.act)
  })
+ function syncEvidence(){
+  const b=root.querySelector('[data-act="toggle44"]')
+  if(!b)return
+  const rows=[...root.querySelectorAll('.explain42 details.input42')]
+  b.disabled=!rows.length
+  b.textContent=rows.length&&rows.every(r=>r.open)?'Collapse all inputs':'Expand all inputs'
+ }
+ root.addEventListener('toggle',e=>{
+  if(e.target.matches?.('details.input42'))syncEvidence()
+ },{capture:true,signal:ctrl.signal})
  on(root,'input',e=>{
  if(e.target.id==='budget37'){
   budgetIndex=Number(e.target.value)
