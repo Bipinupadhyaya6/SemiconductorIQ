@@ -1,150 +1,105 @@
-<div align="center">
-
 # SemiconductorIQ
 
-### An AI-Driven Data Engineering and Predictive Quality Intelligence Platform for Semiconductor Manufacturing
+**Predictive quality review for semiconductor manufacturing**
 
-**Manufacturing data → quality prediction → explainable investigation**
+[Setup](docs/guide/setup.md) · [Architecture](#architecture) · [Evaluation](#evaluation) · [Azure operations](docs/guide/operations.md) · [Team](#team)
 
-![Status](https://img.shields.io/badge/status-initial%20development-0F766E?style=flat-square)
-![Python](https://img.shields.io/badge/planned-Python-3776AB?style=flat-square&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/planned-FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
-![React](https://img.shields.io/badge/planned-React-20232A?style=flat-square&logo=react)
-![Machine Learning](https://img.shields.io/badge/focus-Machine%20Learning-6D28D9?style=flat-square)
+SemiconductorIQ helps a quality engineer decide which records to inspect when review capacity is limited. It ranks sensor records by failure score and anomaly score, compares the resulting queues, and shows the evidence behind four historical failures.
 
-[Overview](#overview) · [Architecture](#architecture) · [Technology](#technology-stack) · [Team](#team) · [Getting Started](#getting-started)
+**What did 40 reviews buy?** Across 235 historical records, the combined queue caught 4 of 17 known failures. It missed 13. Keep a human in charge of investigation and disposition. The project is an academic prototype and does not authorize product release or equipment changes.
 
-</div>
+![Model comparison lab showing five historical failures found by ThreeWay and four by the merged queue at 40 reviews](docs/guide/lab.webp)
 
----
+*The comparison lab displays saved experiments. Selecting a strategy leaves the active scoring models unchanged.*
 
-## Overview
+## Try the console
 
-SemiconductorIQ is an academic engineering project aimed at improving manufacturing quality intelligence through data engineering, predictive machine learning and AI-assisted investigation.
+Follow the [local setup guide](docs/guide/setup.md) to run tests without data or start an authenticated console with the original SECOM files.
 
-**Problem statement:** Semiconductor manufacturing generates large volumes of production, sensor and inspection data. It is difficult to identify patterns associated with defects, predict quality failures and investigate contributing factors efficiently.
+| Question | Where to look |
+|---|---|
+| How many failures could we catch with a fixed budget? | **Analytics** compares strategies at equal workloads and shows the expected result of random selection. |
+| Why did a record enter the queue? | **Investigations** shows signed SHAP estimates, missing inputs, drift context and suggested checks. |
+| What changed between periods? | **Sensor drift** compares median readings and missing rates against training. |
+| How do we review a new batch? | **Batch prediction** checks the CSV schema and ranks records. **History** retains results for later review. |
+| How do we share findings? | Use the case or quality summary print controls and choose **Save as PDF**. |
+| Is the service healthy? | Administrators can review sampled latency, CPU, available memory, disk usage and alerts in **System health**. |
 
-**Proposed solution:** Build a platform that ingests and validates manufacturing records, predicts pass/fail outcomes, highlights anomalies and provides evidence-based investigation reports for human review.
+<details>
+<summary>See the review budget simulator and daily failure chart</summary>
 
-**Innovation:** Integrate reproducible data pipelines, model evaluation, explainability, simulated streaming and AI-assisted investigation in one end-to-end system. Distributed processing and multi-agent orchestration are planned extensions after the MVP is validated.
+![At 210 reviews, merged ranks catch 16 of 17 failures while random review averages 15.19](docs/guide/budget.png)
 
-## Project objectives
+At 210 reviews, recall reaches 94.1% by inspecting 89.4% of all records. Always report the workload alongside recall.
 
-- Ingest, validate and prepare semiconductor manufacturing data.
-- Develop and evaluate predictive quality models on imbalanced data.
-- Identify unusual measurements and explain factors associated with predictions.
-- Present quality trends, prediction results and investigation reports.
-- Support reproducible experiments, testing and collaborative development.
+![Daily validation failure rates from September 26 through October 5, 2008](docs/guide/daily.webp)
+
+The boundary days are partial. The wafer view elsewhere in the console is schematic because SECOM does not supply die coordinates.
+
+</details>
 
 ## Architecture
 
 ```mermaid
-flowchart TD
-    A["SECOM dataset"] --> B["Ingestion and validation"]
-    B --> C["Processed dataset"]
-    C --> D["Training and evaluation"]
-    D --> E["Versioned prediction model"]
-    C --> F["FastAPI backend"]
-    E --> F
-    F --> G["React dashboard"]
-    F --> H["Planned AI investigation agents"]
-    H --> G
-    I["Planned streaming and distributed processing"] -.-> B
+flowchart TB
+    U[Quality engineer] -->|HTTPS| N[NGINX]
+    N --> A[FastAPI on Uvicorn]
+    A --> UI[Quality console]
+    A --> S[Scoring and ranking]
+    A --> E[Case evidence and checks]
+    A --> DB[(SQLite accounts, reviews and batches)]
+    D[Verified SECOM files] --> P[Offline training and validation]
+    P --> M[Versioned model bundle]
+    P --> R[Saved reports and drift reference]
+    M --> S
+    R --> E
+    S --> Q[Human review queue]
+    E --> Q
 ```
 
-The diagram describes the intended architecture, not a claim that all components are implemented. See [architecture notes](docs/architecture.md) for module boundaries.
+The local entry point serves the console and API from the same origin. Azure adds HTTPS termination and a production gateway. The application reads local model files. An optional local AI service can prioritize saved checks when requested. The signed release process updates application code separately from databases, dependencies and model artifacts.
 
-## Technology stack
+| Layer | Implementation |
+|---|---|
+| Data engineering | Python, pandas and NumPy. Source hashes, time-based splits and sensor-order checks |
+| Machine learning | scikit-learn histogram gradient boosting and Isolation Forest. XGBoost and LightGBM are offline experiments |
+| Application | FastAPI, Pydantic, Uvicorn and SQLite |
+| Interface | JavaScript modules, HTML, CSS and SVG served directly by FastAPI |
+| Delivery | GitHub Actions, Azure OIDC, private Blob Storage, an Ubuntu VM, NGINX and systemd |
 
-| Layer | MVP | Later extension |
-|---|---|---|
-| Data engineering | Python, Pandas, CSV | Kafka, Spark, Airflow |
-| Storage | Processed CSV, optional PostgreSQL | Database-backed pipelines |
-| Machine learning | scikit-learn, NumPy | XGBoost, MLflow |
-| Explainability | Feature analysis | SHAP |
-| Backend | FastAPI, Pydantic | Expanded services |
-| AI investigation | Evidence rules | LangGraph and LLM integration |
-| Frontend | React, Vite, Tailwind CSS | Interactive analytics |
-| DevOps | Git, GitHub, automated tests | Docker and GitHub Actions |
+## Evaluation
 
-## Dataset
+The two source files contain 1,567 records. The application expects **590 ordered sensor columns** from `sensor_000` to `sensor_589`. Labels and timestamps are separate. The chronological split uses 1,096 training records, 235 validation records and 236 reserved test records.
 
-Start with the **UCI SECOM dataset**, a public semiconductor manufacturing dataset containing 1,567 records and 591 measured features, with pass/fail labels and timestamps. It includes missing values and an imbalanced target.
+### Historical validation · 26 September–5 October 2008
 
-- Dataset: [UCI SECOM](https://archive.ics.uci.edu/dataset/179/secom)
-- Citation: McCann, M. & Johnston, A. (2008). SECOM. UCI Machine Learning Repository. [DOI](https://doi.org/10.24432/C54305).
-- License: CC BY 4.0; preserve attribution when redistributing the data.
+| Strategy | Reviewed | Found | Missed | Precision | Recall |
+|---|---:|---:|---:|---:|---:|
+| Classifier | 23 | 2 | 15 | 8.7% | 11.8% |
+| Isolation Forest | 23 | 3 | 14 | 13.0% | 17.6% |
+| Combined lists | 40 | 4 | 13 | 10.0% | 23.5% |
 
-Sensor names are anonymized, so model associations cannot establish physical manufacturing root causes. AI-generated recommendations must be framed as hypotheses and reviewed by people.
+Six records appeared in both lists, including one failure. Combining the lists required 17 additional reviews to catch one more failure than Isolation Forest alone. The models rank records on different scales. Their scores are not calibrated probabilities.
 
-See the [data dictionary](docs/data-dictionary.md) and [API contract](docs/api-contract.md).
+**Separate test result.** The classifier found 1 of 9 failures at 23 reviews on the 236-record test period. The combined strategy has no equivalent test result here. The test period has already been examined.
 
-## Repository structure
+**Offline experiments.** [Model comparison](tools/phase38/README.md), [feature engineering](tools/phase39/README.md) and [ranking stability](tools/phase40/README.md) reuse development data. In the primary run, ThreeWay tied the existing merge at 23 reviews and caught 5 instead of 4 at 40. This exploratory difference needs confirmation on fresh labeled batches, including unflagged records.
 
-```text
-SemiconductorIQ/
-├── backend/               # FastAPI prediction and data APIs
-├── agents/                # AI-assisted investigation
-├── data_engineering/      # Ingestion, validation, transformation
-├── machine_learning/      # EDA, training, evaluation
-├── frontend/              # React quality dashboard
-├── infrastructure/        # Containerization and deployment
-├── data/
-│   └── sample/            # Small authorized sample data
-├── docs/
-│   ├── architecture.md
-│   ├── data-dictionary.md
-│   └── api-contract.md
-├── tests/
-├── .env.example
-├── .gitignore
-├── CONTRIBUTING.md
-├── LICENSE
-└── README.md
-```
+**Interpretation.** SHAP estimates describe how inputs moved a score. Drift describes a population. Neither identifies a physical cause. Review measurement logs and independent process evidence before acting.
 
 ## Team
 
-| Member | Role | Responsibilities |
+Responsibilities follow the [contribution guide](CONTRIBUTING.md).
+
+| Member | Area | Responsibility |
 |---|---|---|
-| **Dinesh** | Backend & AI Agents Engineer | API contracts, backend, model integration, investigation agents |
-| **Amit** | Data Engineer | Dataset ingestion, cleaning, validation, ETL |
-| **Bipin** | Machine Learning Engineer | EDA, feature engineering, model training and evaluation |
-| **Gourav** | Full-Stack & DevOps Engineer | Dashboard, API integration, testing, deployment |
+| Dinesh | Backend and agents | API integration, investigation logic and evidence checks |
+| Amit | Data engineering | Ingestion, validation and data handoff |
+| Bipin | Machine learning | Feature engineering, model evaluation and explainability |
+| Gourav | Full stack and DevOps | Console, integration testing and deployment |
 
-## Development status
+## Data and licensing
 
-- [x] Shared repository created
-- [x] Initial directory structure created
-- [x] Initial development issues created
-- [ ] Collaborator access verified for all members
-- [ ] Data ingestion and validation implemented
-- [ ] Baseline model trained and evaluated
-- [ ] Backend health and prediction endpoints implemented
-- [ ] Frontend dashboard implemented
-- [ ] End-to-end MVP tested
-- [ ] Explainability and AI investigation integrated
-- [ ] Simulated streaming and distributed processing evaluated
-- [ ] Deployment and final demonstration
+McCann, M. and Johnston, A. (2008). [SECOM](https://doi.org/10.24432/C54305). UCI Machine Learning Repository. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The application derives aggregate results and charts from the source data.
 
-## Getting started
-
-Prerequisites: Git, Python 3.11 or later (team to confirm one version), Node.js LTS, and a GitHub account with collaborator access.
-
-```bash
-git clone https://github.com/Bipinupadhyaya6/SemiconductorIQ.git
-cd SemiconductorIQ
-git status
-```
-
-This repository is in initial development. Module-specific dependency installation and run commands will be documented once the respective modules exist. Do not assume the backend, frontend or training pipelines can run yet.
-
-## Contribution workflow
-
-Every task must have a GitHub issue. Develop on a task-specific branch, test the changes, and open a pull request to `main` for review. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-[Open project issues](https://github.com/Bipinupadhyaya6/SemiconductorIQ/issues)
-
-## License
-
-See the repository's [LICENSE](LICENSE) for the project code license. Third-party datasets retain their respective licenses.
+Project code is distributed under the [MIT license](LICENSE). Keep raw datasets, local bundles, databases, credentials and backups outside commits.
