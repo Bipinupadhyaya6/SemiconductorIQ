@@ -79,7 +79,7 @@ export function chat(dialog,ctx){
   history.push(result);if(history.length>30)history.splice(0,2)
   busy=false;paint();if(dialog.open)field.focus()
  }
- for(const q of ['Compare models','Sensor drift',data.cases[0]?.record_id].filter(Boolean)){
+ for(const q of ['Compare models','Sensor drift',initial||data.cases[0]?.record_id].filter(Boolean)){
   const b=document.createElement('button');b.textContent=q;b.onclick=()=>send(q);panel.querySelector('.iqPrompts').append(b)
  }
  clear.onclick=()=>{history.length=0;paint();field.focus()}

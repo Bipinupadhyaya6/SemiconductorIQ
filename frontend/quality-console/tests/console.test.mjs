@@ -68,3 +68,20 @@ test('AI prioritization requires explicit opt-in', async t => {
   const report = await client.investigate('secom-001304')
   assert.equal(report.models.length,2)
 })
+
+import {caseActions,toggleEvidence} from '../src/console.js'
+test('Case actions use the current loaded record only',()=>{
+ const id='secom-001152'
+ assert.match(caseActions(id,{record_id:id}),/data-act="ask:secom-001152"/)
+ assert.match(caseActions(id,{record_id:id}),/Print case/)
+ assert.equal(caseActions(id,null),'')
+ assert.equal(caseActions(id,{record_id:'secom-001304'}),'')
+ assert.equal(caseActions('bad',{record_id:'bad'}),'')
+})
+test('Mixed evidence expands together and fully open evidence collapses',()=>{
+ const rows=[{open:true},{open:false}]
+ toggleEvidence(rows)
+ assert.ok(rows.every(r=>r.open))
+ toggleEvidence(rows)
+ assert.ok(rows.every(r=>!r.open))
+})
