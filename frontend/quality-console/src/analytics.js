@@ -50,6 +50,9 @@ export function analysis(s){
  <section class="card padded axHero"><div><small>SECOM / ${safe(s.version)}</small><h2>${models[2].hits} <span>of ${m.failures} failures found</span></h2>
  Both lists selected ${q.unique_reviews} distinct records. ${m.missed_by_both} failures went undetected.</div>
  <div class="axDial" style="--fill:${rate(models[2].hits,m.failures)||0}%"><b>${pct(models[2].Recall)}</b></div></section>
+ ${canReport45(s)?`<section class="card padded summary45"><div><h2>Manufacturing quality report</h2>
+ <p>Full validation period · ${pct(rate(q.unique_reviews,q.records))} workload · ${pct(rate(models[2].hits,q.unique_reviews))} precision · ${d.flagged.length} flagged sensors</p></div>
+ <button class="primary" data-act="quality45">Print summary / PDF</button></section>`:''}
  ${budgetPanel(s)}
  ${experimentPanel(s)}
  ${processPanel(s)}
@@ -341,4 +344,36 @@ export function casePrintout(report,id,version,preview=false){
  <p>${safe(report.message??'')}</p>
  ${checks.length?checks.map((c,i)=>`<div class="row43"><strong>${i+1}. ${safe(c.action??'')}</strong><div>${safe(c.evidence??'')}</div></div>`).join(''):'<p>No saved checks available.</p>'}
  <p>Cause unconfirmed. Verify measurements and equipment records independently before taking action.</p></section></article>`
+}
+
+function canReport45({q,m,d,version,preview}){
+ const count=x=>Number.isSafeInteger(x)&&x>=0
+ return !preview&&version==='secom-review-v1'&&q.records===235&&q.reviews_per_model===23&&
+  m.failures===17&&m.classifier===2&&m.isolation===3&&m.shared===1&&m.missed_by_both===13&&
+  q.unique_reviews===40&&d.sensors===590&&Array.isArray(d.flagged)&&d.flagged.length===d.distinct_flagged&&
+  count(d.shift_count)&&count(d.missing_count)&&Math.max(d.shift_count,d.missing_count)<=d.flagged.length&&
+  d.flagged.length<=d.shift_count+d.missing_count&&d.flagged.length<=d.sensors
+}
+
+export function qualityReport(s){
+ if(!canReport45(s))return ''
+ const {q,m,d}=s
+ const {models}=measures({q,m})
+ const union=models[2], overlap=d.shift_count+d.missing_count-d.flagged.length
+ return `<article class="paper43 quality45"><section>
+ <div class="stamp43">SemiconductorIQ / Quality engineering / Historical validation</div>
+ <h2>Manufacturing quality report</h2>
+ <p>SECOM · 26 Sep – 5 Oct 2008 · ${safe(s.version)} · Full period</p>
+ <h3>${union.hits} of ${m.failures} failures found in ${union.n} reviews</h3>
+ <p>Of ${q.records} records, ${pct(rate(m.failures,q.records))} had a known failure. The merged list selected ${pct(union.Workload)} of records and missed ${m.missed_by_both} failures. The other ${union.n-union.hits} selections were passes.</p>
+ <h3>Review performance</h3>
+ <div class="grid45"><b>Strategy</b><b>Reviews</b><b>Found</b><b>Recall</b><b>Precision</b></div>
+ ${models.map(r=>`<div class="grid45"><strong>${r.name}</strong><span>${r.n}</span><span>${r.hits}</span><span>${pct(r.Recall)}</span><span>${pct(r.Precision)}</span></div>`).join('')}
+ <p>Both lists included ${2*q.reviews_per_model-union.n} of the same records, including ${m.shared} failure. Combining them required ${union.n-q.reviews_per_model} additional reviews to find ${union.hits-m.isolation} more failure than Isolation Forest alone.</p>
+ <h3>Sensor drift · ${d.flagged.length} of ${d.sensors} flagged</h3>
+ <p>${d.shift_count} sensors had a median shift above one training interquartile range in magnitude. Missing rates changed by more than ten percentage points for ${d.missing_count} sensors. ${overlap} met both criteria.</p>
+ <h3>Recommended checks</h3>
+ <p>Review the ${m.missed_by_both} missed failures against measurement logs. Check sensor collection coverage and calibration before assigning causes.</p>
+ <div class="row43"><strong>Human review only</strong>Historical rankings do not establish physical causes or future performance. Validate any new review policy on fresh labeled batches before adoption. Simulator choices and experimental rankings are excluded.</div>
+ </section></article>`
 }

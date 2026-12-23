@@ -618,3 +618,13 @@ footer .text:hover{color:var(--link)}
 main:has(.casebar) .heading{flex-wrap:wrap}
 main:has(.casebar) .actions{max-width:100%}
 @media print{.tools44{display:none!important}}
+
+.summary45{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+.summary45 p{margin:6px 0 0}
+.summary45 button{flex-shrink:0}
+@media print{
+ .summary45{display:none!important}
+ .paper43.quality45 .grid45{display:grid!important;grid-template-columns:2fr repeat(4,1fr);gap:4pt;border-bottom:1px solid #bbb;padding:7pt 0;text-align:right}
+ .quality45 .grid45>:first-child{text-align:left}
+ .quality45 .grid45 b{font-weight:bold}
+}

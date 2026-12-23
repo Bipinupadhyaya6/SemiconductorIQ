@@ -3,7 +3,7 @@ import {archive} from './history.js'
 import {upload} from './upload.js'
 import {chat} from './assistant.js'
 import {replay} from './replay.js'
-import {analysis,reportRows,processPanel,budgetResults,experimentResults,explanationPanel,casePrintout} from './analytics.js'
+import {analysis,reportRows,processPanel,budgetResults,experimentResults,explanationPanel,casePrintout,qualityReport} from './analytics.js'
 import {access,team} from './session.js'
 import {readJournal, editor} from './journal.js'
 import {motion} from './motion.js'
@@ -313,6 +313,16 @@ function workspace(root,api,user){
  }
  case 'measure':metric=id;break
  case 'layer':layer=id;break
+ case 'quality45':{
+  if(page!=='analytics'||data.preview)return
+  const html=qualityReport(summary())
+  if(!html)return
+  const main=root.querySelector('main')
+  main.insertAdjacentHTML('beforeend',html)
+  const paper=main.querySelector('.quality45')
+  try{window.print()}finally{paper.remove()}
+  return
+ }
  case 'print':return window.print()
  case 'report':return download((data.preview?'preview-':'')+'secom-analytics',reportRows(summary()))
  case 'close':previousFocus?.focus();return

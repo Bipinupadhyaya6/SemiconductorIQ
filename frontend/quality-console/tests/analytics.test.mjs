@@ -192,3 +192,19 @@ test('Print rejects stale IDs, labels previews and warns on incomplete data',()=
  assert.equal(casePrintout(case42,case42.record_id,'v1',true).match(/Illustrative preview/g).length,3)
  assert.match(casePrintout({...case42,models:[]},case42.record_id,'v1'),/Incomplete evidence/)
 })
+
+import {qualityReport} from '../src/analytics.js'
+const full45={...s,version:'secom-review-v1',m:{...s.m,shared:1},
+ d:{...s.d,sensors:590,shift_count:0,missing_count:1,distinct_flagged:1}}
+test('Full-period summary ignores simulator and reviewer details',()=>{
+ const html=qualityReport(full45)
+ assert.match(analysis(full45),/Print summary/)
+ assert.match(html,/4 of 17 failures found in 40 reviews/)
+ for(const value of ['23.5%','10.0%','17.0%','36 selections','13 missed'])assert.ok(html.includes(value))
+ assert.equal(html,qualityReport({...full45,budgetIndex:14,experiment41:2,window36:'2008-10-05'}))
+ assert.doesNotMatch(html,/script|hidden|sensor_109|ThreeWay/)
+})
+test('Do not publish preview, stale or inconsistent reports',()=>{
+ for(const patch of [{preview:true},{version:'unknown'},{m:{...full45.m,shared:0}},
+  {d:{...full45.d,distinct_flagged:10}}])assert.equal(qualityReport({...full45,...patch}),'')
+})
