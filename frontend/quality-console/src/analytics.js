@@ -306,3 +306,39 @@ export function explanationPanel(report,preview=false){
   <small>Calculated balance after subtracting the displayed effects from the net change. Includes rounding.</small></article>`
  }).join('')}</div></section>`
 }
+
+// Build print-only content independently of the open/closed state of each input.
+export function casePrintout(report,id,version,preview=false){
+ if(!report||!id||report.record_id!==id)return ''
+ const heading=`<div class="stamp43">SemiconductorIQ / ${preview?'Illustrative preview':'Historical SECOM validation'} / Human review</div>
+ <h2>Investigation · ${safe(id)}</h2><p>Model bundle · ${safe(version||'Unavailable')} · Sep 26 – Oct 5, 2008</p>`
+ const models=report.models
+ const valid=Array.isArray(models)&&models.length===2&&models.every(m=>m&&Number.isFinite(m.score)&&
+  Number.isFinite(m.background)&&Number.isInteger(m.rank)&&m.rank>0&&Array.isArray(m.effects)&&
+  m.effects.length&&m.effects.every(e=>typeof e?.input==='string'&&Number.isFinite(e.contribution)))
+ if(!valid)return `<article class="paper43">${heading}<p>Incomplete evidence. Reload this case before saving.</p></article>`
+ const pages=models.map((m,i)=>{
+  const rows=[...m.effects].sort((a,b)=>Math.abs(b.contribution)-Math.abs(a.contribution))
+  const net=m.score-m.background, rest=net-rows.reduce((sum,e)=>sum+e.contribution,0)
+  return `<section>${heading}<h3>${safe(m.model)} · Rank ${m.rank}</h3>
+  <div class="scores43">Background ${m.background.toFixed(5)} · Net change ${num42(net)} · Score ${m.score.toFixed(5)}</div>
+  <p>Largest saved SHAP estimates. Positive values raise this score. SE is sampling standard error.</p>
+  ${rows.map(e=>{
+   const sensor=/^sensor_[0-9]{3}$/.test(e.input)
+   const peer=sensor&&models[1-i].effects.find(x=>x.input===e.input)
+   const flag=sensor&&e.drift?.sensor===e.input?e.drift:null
+   const label=!sensor?'Derived feature':e.imputed===true?'Imputed':e.imputed===false?'Observed':'Reading status unavailable'
+   const se=Number.isFinite(e.standard_error)&&e.standard_error>=0?e.standard_error.toPrecision(3):'Unavailable'
+   return `<div class="row43"><strong>${safe(e.input)} · ${num42(e.contribution)}</strong>
+   <div>${label} · SE ${se}${peer?' · Also listed by '+safe(models[1-i].model):''}</div>
+   ${flag?`<div>Population drift · Median shift (IQR) ${num42(flag.shift_iqr,2)} · Missing change (pp) ${num42(flag.missing_change_pp,2)}</div>`:''}</div>`
+  }).join('')}
+  <p>Other effects, including rounding · ${num42(Math.abs(rest)<1e-12?0:rest)}</p>
+  <p>Score scales differ by model. Population drift describes a period. Neither establishes a physical cause.</p></section>`
+ }).join('')
+ const checks=Array.isArray(report.checks)?report.checks:[]
+ return `<article class="paper43">${pages}<section>${heading}<h3>Investigation checklist</h3>
+ <p>${safe(report.message??'')}</p>
+ ${checks.length?checks.map((c,i)=>`<div class="row43"><strong>${i+1}. ${safe(c.action??'')}</strong><div>${safe(c.evidence??'')}</div></div>`).join(''):'<p>No saved checks available.</p>'}
+ <p>Cause unconfirmed. Verify measurements and equipment records independently before taking action.</p></section></article>`
+}
