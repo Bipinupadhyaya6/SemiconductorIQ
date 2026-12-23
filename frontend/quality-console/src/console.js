@@ -3,7 +3,7 @@ import {archive} from './history.js'
 import {upload} from './upload.js'
 import {chat} from './assistant.js'
 import {replay} from './replay.js'
-import {analysis,reportRows,processPanel,budgetResults} from './analytics.js'
+import {analysis,reportRows,processPanel,budgetResults,experimentResults} from './analytics.js'
 import {access,team} from './session.js'
 import {readJournal, editor} from './journal.js'
 import {motion} from './motion.js'
@@ -72,8 +72,8 @@ function workspace(root,api,user){
  }
  let metric='Recall',layer='Missing'
  let window36="All", pair36=0, display36="Rate", wafer36="All"
- let budgetIndex=5
- const summary=()=>({budgetIndex,q,m,d,journal,metric,layer,window36,pair36,display36,wafer36,process:data.process,cases:data.cases,version:data.model.model_version,preview:data.preview})
+ let budgetIndex=5, experiment41=0, point41=2
+ const summary=()=>({experiment41,point41,budgetIndex,q,m,d,journal,metric,layer,window36,pair36,display36,wafer36,process:data.process,cases:data.cases,version:data.model.model_version,preview:data.preview})
  const canScore=()=>user.canWrite&&!data.preview&&!data.model.reports_only
  const help={
  upload:'New batch · Experimental scores for human review only',
@@ -342,6 +342,11 @@ function workspace(root,api,user){
  if(e.target.id==='query'){query=e.target.value;by('table').innerHTML=table()}
  })
  on(root,'change',e=>{
+ if(e.target.id==="strategy41"||e.target.id==="point41"){
+  experiment41=by("strategy41").selectedIndex
+  point41=by("point41").selectedIndex
+  by("results41").innerHTML=experimentResults(summary())
+ }
  if(e.target.id==='range'){limit=+e.target.value;render();by('range').focus({preventScroll:true})}
  if(e.target.id==='mode'){mode=e.target.value;render()}
  })
