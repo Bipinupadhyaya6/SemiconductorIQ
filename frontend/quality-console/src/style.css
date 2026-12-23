@@ -597,3 +597,19 @@ footer .text:hover{color:var(--link)}
 .tags42{font-size:13px}
 .context42{padding:10px 14px;font-size:14px}
 @media(max-width:930px){.panels42{grid-template-columns:minmax(0,1fr)}}
+
+.paper43{display:none!important}
+@media print{
+ body:has(.paper43),body:has(.paper43) :is(.shell,.main,main),body:has(.paper43) *:has(.paper43){
+  display:block!important;position:static!important;width:auto!important;max-width:none!important;min-height:0!important;height:auto!important;overflow:visible!important;margin:0!important;padding:0!important;background:white!important;color:black!important;transform:none!important
+ }
+ body:has(.paper43) :is(header,footer,dialog,nav,aside),main:has(.paper43)>:not(.paper43){display:none!important}
+ .paper43,.paper43 *{display:block!important;color:#171717!important;background:white!important;animation:none!important;opacity:1!important;transform:none!important;overflow-wrap:anywhere;font:10pt/1.4 Arial,sans-serif;letter-spacing:normal}
+ .paper43 section+section{break-before:page}
+ .paper43 .stamp43{font-size:9pt;text-transform:uppercase;letter-spacing:1px;border-bottom:2px solid #333;padding-bottom:6pt}
+ .paper43 h2{font:bold 19pt Arial;margin:12pt 0 4pt}
+ .paper43 h3{font:bold 15pt Arial;margin:14pt 0 7pt}
+ .paper43 p{margin:7pt 0}
+ .paper43 .row43{border-top:1px solid #bbb;padding:6pt 0;break-inside:avoid}
+ .paper43 strong,.paper43 .scores43{font-weight:bold}
+}

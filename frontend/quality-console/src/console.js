@@ -3,7 +3,7 @@ import {archive} from './history.js'
 import {upload} from './upload.js'
 import {chat} from './assistant.js'
 import {replay} from './replay.js'
-import {analysis,reportRows,processPanel,budgetResults,experimentResults,explanationPanel} from './analytics.js'
+import {analysis,reportRows,processPanel,budgetResults,experimentResults,explanationPanel,casePrintout} from './analytics.js'
 import {access,team} from './session.js'
 import {readJournal, editor} from './journal.js'
 import {motion} from './motion.js'
@@ -91,6 +91,7 @@ function workspace(root,api,user){
  if(page==='upload')return '<div class="heading"><div><h1>Batch prediction</h1><div class="subtitle">'+help.upload+'</div></div>'+btn('go:archive','Batch history')+'</div>'
  return `<div class="heading"><div><h1>${titles[page]}</h1><div class="subtitle">${help[page]} ${data.preview?btn('about','Preview data','','preview'):''}</div></div>
  <div class="actions">
+ ${page==='cases'&&report&&report.record_id===caseId?btn('print','Print case / PDF','','primary'):''}
  ${page==='drift'?btn('go:replay','Alert center','bell','primary'):''}${page==='analytics'?btn('ask','✦ Ask IQ')+btn('report','Export CSV','export')+btn('print','Print / PDF','','primary'):''}
  ${['overview','queue','drift'].includes(page)?btn('export','Export CSV','export','primary'):btn('refresh','Refresh','reset')}</div></div>`
  }
@@ -155,7 +156,8 @@ function workspace(root,api,user){
  }
  function investigations(){
  return `<div class="casebar">${data.cases.map(k=>`<button class="card ${caseId===k.record_id?'selected':''}" data-act="case:${k.record_id}"><strong class="mono">${k.record_id}</strong>${badge(group(find(k.record_id)))}</button>`).join('')}</div>
- ${report?`${explanationPanel(report,data.preview)}
+ ${report?`${casePrintout(report,caseId,data.model.model_version,data.preview)}
+ ${explanationPanel(report,data.preview)}
  <section class="card padded"><div class="between"><h2>Investigation checklist</h2>${data.ai_configured?btn('ai','Prioritize with local AI'):''}</div>
  <p>${esc(report.message)}</p>${report.checks.map(k=>`<div class="check"><strong>${esc(k.action)}</strong><p>${esc(k.evidence)}</p></div>`).join('')}
  <div class="notice">Cause unconfirmed. Feature effects explain model scores. Confirm any physical cause with independent evidence.</div></section>`:caseError?`<section class="card padded">${esc(caseError)} ${btn('case:'+caseId,'Retry')}</section>`:empty('Loading saved evidence…')}`

@@ -176,3 +176,19 @@ test('Illustrative evidence is labelled and unsafe names escaped',()=>{
  assert.match(html,/ILLUSTRATIVE PREVIEW/)
  assert.doesNotMatch(html,/<script>/)
 })
+
+import {casePrintout} from '../src/analytics.js'
+test('Case print includes all saved effects, drift and checklist without unrelated fields',()=>{
+ const r={...case42,notes:'private-note',username:'secret-name',checks:[{action:'Verify',evidence:'<script>alert()</script>'}]}
+ const html=casePrintout(r,r.record_id,'v1')
+ assert.equal(html.match(/<section>/g).length,3)
+ assert.equal(html.match(/sensor_059/g).length,2)
+ for(const text of ['mean_abs_z','Imputed','Observed','−12.50','Verify','&lt;script&gt;','Cause unconfirmed','Other effects'])assert.ok(html.includes(text))
+ assert.doesNotMatch(html,/private-note|secret-name|<script>|<details/)
+})
+test('Print rejects stale IDs, labels previews and warns on incomplete data',()=>{
+ assert.equal(casePrintout(case42,'secom-001145','v1'),'')
+ assert.equal(casePrintout(null,'secom-001145','v1'),'')
+ assert.equal(casePrintout(case42,case42.record_id,'v1',true).match(/Illustrative preview/g).length,3)
+ assert.match(casePrintout({...case42,models:[]},case42.record_id,'v1'),/Incomplete evidence/)
+})
